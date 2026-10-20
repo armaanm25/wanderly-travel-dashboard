@@ -2,7 +2,6 @@ import sampleCountries from "../data/sampleCountries";
 import CountryCard from "../components/CountryCard";
 
 function Shortlist() {
-
     const shortlistedCountries = [
         sampleCountries[0],
         sampleCountries[1]
@@ -10,20 +9,20 @@ function Shortlist() {
 
     return (
         <main>
-
             <h1>My Shortlist</h1>
 
-            <div className="country-grid">
+            <p>
+                Keep track of destinations you may want to visit.
+            </p>
 
+            <div className="country-grid">
                 {shortlistedCountries.map((country) => (
                     <CountryCard
                         key={country.id}
                         country={country}
                     />
                 ))}
-
             </div>
-
         </main>
     );
 }
