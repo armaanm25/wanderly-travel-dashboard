@@ -1,0 +1,607 @@
+/* =========================
+   Design tokens
+========================= */
+
+:root {
+  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+
+  --color-bg: #eef2f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: rgba(255, 255, 255, 0.72);
+
+  --color-text: #1e293b;
+  --color-text-muted: #64748b;
+  --color-text-heading: #0f172a;
+
+  --color-primary: #0d9488;
+  --color-primary-hover: #0f766e;
+  --color-primary-soft: rgba(13, 148, 136, 0.12);
+
+  --color-accent: #f97316;
+  --color-accent-soft: rgba(249, 115, 22, 0.14);
+
+  --color-border: rgba(148, 163, 184, 0.35);
+  --color-border-strong: rgba(100, 116, 139, 0.45);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.1);
+
+  --region-asia: #e11d48;
+  --region-europe: #6366f1;
+  --region-americas: #059669;
+}
+
+/* =========================
+   Global Reset
+========================= */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.65;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+/* =========================
+   App shell & atmosphere
+========================= */
+
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+.app-shell::before,
+.app-shell::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.app-shell::before {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  right: -80px;
+  background: radial-gradient(circle, #99f6e4 0%, transparent 70%);
+}
+
+.app-shell::after {
+  width: 380px;
+  height: 380px;
+  bottom: -100px;
+  left: -60px;
+  background: radial-gradient(circle, #fed7aa 0%, transparent 70%);
+}
+
+/* =========================
+   Navigation
+========================= */
+
+nav {
+  width: 100%;
+  background: var(--color-surface-muted);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--color-border);
+  padding: 14px clamp(18px, 4vw, 40px);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-brand {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--color-primary) 0%, #0891b2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nav-links {
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.nav-links a {
+  font-weight: 600;
+  font-size: 0.925rem;
+  color: var(--color-text-muted);
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.nav-links a:hover {
+  color: var(--color-primary-hover);
+  background: var(--color-primary-soft);
+}
+
+.nav-links a.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--color-primary), #0891b2);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.35);
+}
+
+/* =========================
+   Main Content
+========================= */
+
+main {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 52px) clamp(16px, 4vw, 28px);
+  animation: fade-up 0.45s ease-out both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main > h1 {
+  font-family: var(--font-display);
+  margin-bottom: 10px;
+  font-size: clamp(1.85rem, 4vw, 2.45rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--color-text-heading);
+  line-height: 1.15;
+}
+
+main > h1::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 5px;
+  margin-top: 14px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+}
+
+main > p {
+  max-width: 52ch;
+  margin-bottom: 28px;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
+}
+
+/* =========================
+   Search Bar
+========================= */
+
+.search-bar {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 20px;
+  padding: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: #f8fafc;
+  outline: none;
+  color: var(--color-text);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.search-bar input::placeholder {
+  color: #94a3b8;
+}
+
+.search-bar input:focus {
+  border-color: rgba(13, 148, 136, 0.45);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px var(--color-primary-soft);
+}
+
+.search-bar button {
+  padding: 14px 24px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-primary), #0891b2);
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.3);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+.search-bar button:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(13, 148, 136, 0.35);
+}
+
+.search-bar button:active {
+  transform: translateY(0);
+}
+
+/* =========================
+   Filters
+========================= */
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-bar label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  color: var(--color-text-heading);
+}
+
+.filter-bar select {
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: #ffffff;
+  color: var(--color-text);
+  cursor: pointer;
+  min-width: 160px;
+  transition: box-shadow 0.2s ease;
+}
+
+.filter-bar select:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--color-primary-soft);
+}
+
+/* =========================
+   Country Grid
+========================= */
+
+.country-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.country-grid .country-card:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.country-grid .country-card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.country-grid .country-card:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+/* =========================
+   Country Card
+========================= */
+
+.country-card {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 24px 24px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  animation: fade-up 0.5s ease-out both;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.country-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--card-accent, var(--color-primary));
+  opacity: 0.85;
+}
+
+.country-card[data-region="Asia"] {
+  --card-accent: var(--region-asia);
+}
+
+.country-card[data-region="Europe"] {
+  --card-accent: var(--region-europe);
+}
+
+.country-card[data-region="Americas"] {
+  --card-accent: var(--region-americas);
+}
+
+.country-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
+  border-color: rgba(13, 148, 136, 0.25);
+}
+
+.country-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  font-size: 2.4rem;
+  margin-bottom: 14px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f1f5f9, #ffffff);
+  border: 1px solid var(--color-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.region-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--card-accent, var(--color-primary));
+  background: color-mix(in srgb, var(--card-accent, var(--color-primary)) 14%, white);
+  border-radius: var(--radius-pill);
+}
+
+.country-card h2 {
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-heading);
+}
+
+.country-card p {
+  margin-bottom: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.country-card a {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 10px 16px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.country-card a:hover {
+  background: linear-gradient(135deg, var(--color-primary), #0891b2);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* =========================
+   Weather Card
+========================= */
+
+.weather-card {
+  margin-top: 28px;
+  padding: 26px 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.weather-card h2 {
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--color-text-heading);
+}
+
+.weather-card p {
+  color: var(--color-text-muted);
+}
+
+.weather-card p:first-of-type {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-text-heading);
+  margin-bottom: 4px;
+}
+
+.weather-clear {
+  background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.weather-cloudy {
+  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+  border-color: rgba(100, 116, 139, 0.3);
+}
+
+.weather-rain {
+  background: linear-gradient(135deg, #ecfeff 0%, #dbeafe 100%);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+/* =========================
+   Comparison
+========================= */
+
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.comparison > div {
+  padding: 28px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.comparison > div:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.comparison h2 {
+  margin-bottom: 16px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--color-text-heading);
+}
+
+.comparison p {
+  margin-bottom: 8px;
+  color: var(--color-text-muted);
+}
+
+/* =========================
+   Responsive Design
+========================= */
+
+@media (max-width: 900px) {
+  .country-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  nav {
+    padding: 14px 18px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-links {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  main {
+    padding: 28px 16px;
+  }
+
+  main > h1 {
+    font-size: 1.75rem;
+  }
+
+  .country-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+
+  .search-bar {
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .search-bar button {
+    width: 100%;
+  }
+
+  .filter-bar {
+    align-items: flex-start;
+  }
+
+  .filter-bar label {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .filter-bar select {
+    width: 100%;
+  }
+}
