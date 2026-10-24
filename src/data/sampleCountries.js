@@ -1,6 +1,7 @@
 const sampleCountries = [
     {
         id: "japan",
+        code: "jp",
         name: "Japan",
         capital: "Tokyo",
         region: "Asia",
@@ -13,6 +14,7 @@ const sampleCountries = [
     },
     {
         id: "france",
+        code: "fr",
         name: "France",
         capital: "Paris",
         region: "Europe",
@@ -25,6 +27,7 @@ const sampleCountries = [
     },
     {
         id: "canada",
+        code: "ca",
         name: "Canada",
         capital: "Ottawa",
         region: "Americas",
