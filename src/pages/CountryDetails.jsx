@@ -18,35 +18,45 @@ function CountryDetails() {
         );
     }
 
+    const facts = [
+        { label: "Capital", value: country.capital },
+        { label: "Population", value: country.population.toLocaleString() },
+        { label: "Currency", value: country.currency },
+        { label: "Languages", value: country.languages.join(", ") }
+    ];
+
     return (
         <main>
-            <h1>
-                {country.flag} {country.name}
-            </h1>
+            <header className="detail-header" data-region={country.region}>
+                <div>
+                    <span className="detail-region">{country.region}</span>
+                    <h1 className="detail-title">{country.name}</h1>
+                    <p className="detail-intro">
+                        Explore information and current weather for this destination.
+                    </p>
+                </div>
 
-            <p>
-                Explore information and current weather for this destination.
-            </p>
-
-            <div className="country-card">
-                <h2>Country Information</h2>
-
-                <p>Capital: {country.capital}</p>
-                <p>Region: {country.region}</p>
-                <p>
-                    Population:{" "}
-                    {country.population.toLocaleString()}
-                </p>
-                <p>Currency: {country.currency}</p>
-                <p>
-                    Languages: {country.languages.join(", ")}
-                </p>
-            </div>
+                <img
+                    className="detail-flag"
+                    src={`https://flagcdn.com/${country.code}.svg`}
+                    alt={`Flag of ${country.name}`}
+                />
+            </header>
 
             <WeatherCard
                 temperature={country.temperature}
                 weather={country.weather}
+                capital={country.capital}
             />
+
+            <dl className="detail-facts">
+                {facts.map((fact) => (
+                    <div key={fact.label} className="detail-fact">
+                        <dt>{fact.label}</dt>
+                        <dd>{fact.value}</dd>
+                    </div>
+                ))}
+            </dl>
         </main>
     );
 }

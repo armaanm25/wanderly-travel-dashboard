@@ -1,13 +1,22 @@
-function WeatherCard({ temperature, weather }) {
+const weatherSymbols = {
+    Clear: "☀️",
+    Cloudy: "☁️",
+    Rain: "🌧️"
+};
+
+function WeatherCard({ temperature, weather, capital }) {
     return (
-        <div className={`weather-card weather-${weather.toLowerCase()}`}>
+        <section className={`weather-card weather-${weather.toLowerCase()}`}>
+            <span className="weather-icon" aria-hidden="true">
+                {weatherSymbols[weather]}
+            </span>
 
-            <h2>Current Weather</h2>
+            <span className="weather-temp">{temperature}°C</span>
 
-            <p>{temperature}°C</p>
-            <p>{weather}</p>
-
-        </div>
+            <span className="weather-desc">
+                {weather} in {capital}
+            </span>
+        </section>
     );
 }
 
