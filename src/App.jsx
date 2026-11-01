@@ -26,6 +26,16 @@ function App() {
     toggleShortlist,
   } = useShortlist(countries);
 
+  const trimmedQuery = query.trim();
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [searchState, setSearchState] = useState({
+    key: "",
+    results: [],
+    error: "",
+  });
+
+  const searching = trimmedQuery !== "" && searchState.key !== trimmedQuery;
+
   const retry = useCallback(() => setRetryCount((count) => count + 1), []);
 
   useEffect(() => {
@@ -55,6 +65,33 @@ function App() {
   }, [retryCount]);
 
   useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(trimmedQuery), 300);
+    return () => clearTimeout(timer);
+  }, [trimmedQuery]);
+
+  useEffect(() => {
+    if (!debouncedQuery) return undefined;
+
+    const controller = new AbortController();
+
+    fetchCountries(controller.signal, debouncedQuery)
+      .then((results) =>
+        setSearchState({ key: debouncedQuery, results, error: "" }),
+      )
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          setSearchState({
+            key: debouncedQuery,
+            results: [],
+            error: err.message,
+          });
+        }
+      });
+
+    return () => controller.abort();
+  }, [debouncedQuery]);
+
+  useEffect(() => {
     if (!error) return undefined;
 
     window.addEventListener("online", retry);
@@ -74,6 +111,13 @@ function App() {
                 query={query}
                 onClearSearch={() => setQuery("")}
                 countries={countries}
+                searchResults={
+                  trimmedQuery && !searching && !searchState.error
+                    ? searchState.results
+                    : null
+                }
+                searching={searching}
+                searchError={trimmedQuery && !searching ? searchState.error : ""}
                 loading={loading}
                 error={error}
                 onRetry={retry}

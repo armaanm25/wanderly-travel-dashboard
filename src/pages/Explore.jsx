@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 
+import Pagination from "../components/Pagination";
 import CountryCard from "../components/CountryCard";
 import FilterBar from "../components/FilterBar";
 import LoadingState from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner";
 import EmptyState from "../components/EmptyState";
 import { CountryGridSkeleton } from "../components/Skeleton";
+
+const PAGE_SIZE = 12;
 
 function normalizeSearch(value) {
     return value
@@ -19,6 +22,9 @@ function Explore({
     query = "",
     onClearSearch,
     countries,
+    searchResults = null,
+    searching = false,
+    searchError = "",
     loading,
     error,
     onRetry,
@@ -36,28 +42,51 @@ function Explore({
         "Oceania"
     ];
 
+    // Search runs on the API; fall back to local filtering if it fails.
     const shown = useMemo(() => {
         const searchText = normalizeSearch(query);
         const searchWords = searchText.split(/\s+/).filter(Boolean);
+        const useApiResults = searchResults !== null;
 
-        return countries.filter((country) => {
-            const matchesRegion =
-                selectedRegion === "" ||
-                country.region === selectedRegion;
+        return (useApiResults ? searchResults : countries).filter(
+            (country) => {
+                const matchesRegion =
+                    selectedRegion === "" ||
+                    country.region === selectedRegion;
 
-            const searchableText = normalizeSearch(
-                (country.searchTerms ?? []).join(" ")
-            );
+                if (useApiResults) {
+                    return matchesRegion;
+                }
 
-            const matchesSearch = searchWords.every((word) =>
-                searchableText.includes(word)
-            );
+                const searchableText = normalizeSearch(
+                    (country.searchTerms ?? []).join(" ")
+                );
 
-            return matchesRegion && matchesSearch;
-        });
-    }, [countries, query, selectedRegion]);
+                const matchesSearch = searchWords.every((word) =>
+                    searchableText.includes(word)
+                );
+
+                return matchesRegion && matchesSearch;
+            }
+        );
+    }, [countries, searchResults, query, selectedRegion]);
 
     const searchText = query.trim();
+
+    // Page resets to 1 whenever the search or region changes.
+    const filterKey = `${searchText}|${selectedRegion}`;
+    const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+    const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+    const page = Math.min(
+        pageState.key === filterKey ? pageState.page : 1,
+        totalPages
+    );
+    const pageItems = shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+    function handlePageChange(nextPage) {
+        setPageState({ key: filterKey, page: nextPage });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     const regionText = selectedRegion ? ` in ${selectedRegion}` : "";
 
@@ -79,7 +108,7 @@ function Explore({
                 onRegionChange={setSelectedRegion}
             />
 
-            {searchText && !loading && !error && (
+            {searchText && !loading && !error && !searching && (
                 <div className="search-status">
                     <span>
                         {shown.length} result(s) for “{searchText}”
@@ -89,6 +118,23 @@ function Explore({
                         Clear search
                     </button>
                 </div>
+            )}
+
+            {searchText && !loading && !error && searchError && (
+                <ErrorBanner
+                    compact
+                    title="Search service unavailable"
+                    message={`Showing locally filtered results instead. ${searchError}`}
+                />
+            )}
+
+            {!loading && !error && searching && (
+                <LoadingState
+                    message={`Searching for “${searchText}”...`}
+                    variant="inline"
+                >
+                    <CountryGridSkeleton count={6} />
+                </LoadingState>
             )}
 
             {loading && (
@@ -127,6 +173,7 @@ function Explore({
             {!loading &&
                 !error &&
                 countries.length > 0 &&
+                !searching &&
                 shown.length === 0 && (
                     <EmptyState
                         variant="search"
@@ -155,17 +202,25 @@ function Explore({
                     </EmptyState>
                 )}
 
-            {!loading && !error && shown.length > 0 && (
-                <div className="country-grid">
-                    {shown.map((country) => (
-                        <CountryCard
-                            key={country.id}
-                            country={country}
-                            isShortlisted={shortlistIds.includes(country.id)}
-                            onToggleShortlist={onToggleShortlist}
-                        />
-                    ))}
-                </div>
+            {!loading && !error && !searching && shown.length > 0 && (
+                <>
+                    <div className="country-grid">
+                        {pageItems.map((country) => (
+                            <CountryCard
+                                key={country.id}
+                                country={country}
+                                isShortlisted={shortlistIds.includes(country.id)}
+                                onToggleShortlist={onToggleShortlist}
+                            />
+                        ))}
+                    </div>
+
+                    <Pagination
+                        page={page}
+                        totalPages={totalPages}
+                        onPageChange={handlePageChange}
+                    />
+                </>
             )}
         </main>
     );

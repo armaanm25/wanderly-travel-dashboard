@@ -1,3 +1,5 @@
+import { getSourceNote } from "../utils/weatherSource";
+
 function getWeatherCategory(weather) {
     const condition = (weather || "").toLowerCase();
 
@@ -41,7 +43,13 @@ const weatherSymbols = {
     default: "🌍"
 };
 
-function WeatherCard({ temperature, weather, capital }) {
+function WeatherCard({
+    temperature,
+    weather,
+    capital,
+    sourceStatus,
+    sourceCount
+}) {
     const category = getWeatherCategory(weather);
 
     return (
@@ -60,6 +68,12 @@ function WeatherCard({ temperature, weather, capital }) {
             <span className="weather-desc">
                 {weather} in {capital}
             </span>
+
+            {sourceStatus && (
+                <span className="weather-source-note">
+                    {getSourceNote(sourceStatus, sourceCount)}
+                </span>
+            )}
         </section>
     );
 }

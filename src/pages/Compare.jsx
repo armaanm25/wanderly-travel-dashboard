@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchCurrentWeather } from "../api/weather";
 import LoadingState from "../components/LoadingState";
+import { getSourceNote } from "../utils/weatherSource";
 import EmptyState from "../components/EmptyState";
 
 const numberFormat = new Intl.NumberFormat("en");
@@ -230,6 +231,13 @@ function Compare({ countries }) {
                 <strong>{weather.data.windSpeed} m/s</strong>
               </div>
             </div>
+
+            <small className="weather-source-note">
+              {getSourceNote(
+                weather.data.sourceStatus,
+                weather.data.sourceCount,
+              )}
+            </small>
           </>
         )}
       </section>

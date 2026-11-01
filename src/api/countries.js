@@ -81,7 +81,7 @@ function normalizeCountry(country) {
   };
 }
 
-export async function fetchCountries(signal) {
+export async function fetchCountries(signal, searchQuery = "") {
   if (!API_KEY) {
     throw new Error("REST Countries API key is missing. Check your .env file.");
   }
@@ -95,6 +95,10 @@ export async function fetchCountries(signal) {
       limit: "100",
       offset: String(offset),
     });
+
+    if (searchQuery) {
+      params.set("q", searchQuery);
+    }
 
     const { response, data: result } = await fetchJson(
       `${BASE_URL}?${params}`,

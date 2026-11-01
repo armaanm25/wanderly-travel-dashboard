@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 
 import { fetchCurrentWeather } from "../api/weather";
 
+import CountryNews from "../components/CountryNews";
+import TripPlanner from "../components/TripPlanner";
 import WeatherCard from "../components/WeatherCard";
 import LoadingState from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner";
@@ -169,6 +171,8 @@ function CountryDetails({ countries = [], loading, error, onRetry }) {
             temperature={weather.temperature}
             weather={weather.description}
             capital={country.capital}
+            sourceStatus={weather.sourceStatus}
+            sourceCount={weather.sourceCount}
           />
         )}
 
@@ -195,6 +199,10 @@ function CountryDetails({ countries = [], loading, error, onRetry }) {
           </div>
         ))}
       </dl>
+
+      <TripPlanner key={`trip-${country.id}`} country={country} />
+
+      <CountryNews key={country.id} keyword={country.name} />
     </main>
   );
 }
