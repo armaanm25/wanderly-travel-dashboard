@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
@@ -9,17 +9,7 @@ import Shortlist from "./pages/Shortlist";
 import Compare from "./pages/Compare";
 
 import { fetchCountries } from "./api/countries";
-
-const SHORTLIST_STORAGE_KEY = "wanderly-shortlist";
-
-function getSavedShortlist() {
-  try {
-    const saved = localStorage.getItem(SHORTLIST_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : [];
-  } catch {
-    return [];
-  }
-}
+import useShortlist from "./hooks/useShortlist";
 
 function App() {
   const [query, setQuery] = useState("");
@@ -29,9 +19,15 @@ function App() {
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
 
-  const [shortlistIds, setShortlistIds] = useState(getSavedShortlist);
+  const {
+    shortlistIds,
+    shortlistedCountries,
+    pendingCount,
+    toggleShortlist,
+  } = useShortlist(countries);
 
-  // Fetch live country data once for the application.
+  const retry = useCallback(() => setRetryCount((count) => count + 1), []);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -58,25 +54,12 @@ function App() {
     return () => controller.abort();
   }, [retryCount]);
 
-  // Keep the shortlist saved between visits and page refreshes.
   useEffect(() => {
-    localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(shortlistIds));
-  }, [shortlistIds]);
+    if (!error) return undefined;
 
-  function toggleShortlist(countryId) {
-    setShortlistIds((currentIds) => {
-      if (currentIds.includes(countryId)) {
-        return currentIds.filter((id) => id !== countryId);
-      }
-
-      return [...currentIds, countryId];
-    });
-  }
-
-  const shortlistedCountries = useMemo(
-    () => countries.filter((country) => shortlistIds.includes(country.id)),
-    [countries, shortlistIds],
-  );
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [error, retry]);
 
   return (
     <BrowserRouter>
@@ -93,14 +76,24 @@ function App() {
                 countries={countries}
                 loading={loading}
                 error={error}
-                onRetry={() => setRetryCount((count) => count + 1)}
+                onRetry={retry}
                 shortlistIds={shortlistIds}
                 onToggleShortlist={toggleShortlist}
               />
             }
           />
 
-          <Route path="/country/:name" element={<CountryDetails />} />
+          <Route
+            path="/country/:name"
+            element={
+              <CountryDetails
+                countries={countries}
+                loading={loading}
+                error={error}
+                onRetry={retry}
+              />
+            }
+          />
 
           <Route
             path="/shortlist"
@@ -108,10 +101,11 @@ function App() {
               <Shortlist
                 countries={shortlistedCountries}
                 shortlistIds={shortlistIds}
+                pendingCount={pendingCount}
                 onToggleShortlist={toggleShortlist}
                 loading={loading}
                 error={error}
-                onRetry={() => setRetryCount((count) => count + 1)}
+                onRetry={retry}
               />
             }
           />
