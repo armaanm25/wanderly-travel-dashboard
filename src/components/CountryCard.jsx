@@ -84,7 +84,7 @@ function CountryCard({
                         className={`shortlist-toggle ${
                             isShortlisted ? "is-shortlisted" : ""
                         }`}
-                        onClick={() => onToggleShortlist(country.id)}
+                        onClick={() => onToggleShortlist(country)}
                         aria-pressed={isShortlisted}
                     >
                         {isShortlisted
