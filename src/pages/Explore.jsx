@@ -2,6 +2,10 @@ import { useMemo, useState } from "react";
 
 import CountryCard from "../components/CountryCard";
 import FilterBar from "../components/FilterBar";
+import LoadingState from "../components/LoadingState";
+import ErrorBanner from "../components/ErrorBanner";
+import EmptyState from "../components/EmptyState";
+import { CountryGridSkeleton } from "../components/Skeleton";
 
 function normalizeSearch(value) {
     return value
@@ -32,7 +36,6 @@ function Explore({
         "Oceania"
     ];
 
-    // Filter the live country data by search term and selected region.
     const shown = useMemo(() => {
         const searchText = normalizeSearch(query);
         const searchWords = searchText.split(/\s+/).filter(Boolean);
@@ -55,6 +58,12 @@ function Explore({
     }, [countries, query, selectedRegion]);
 
     const searchText = query.trim();
+
+    const regionText = selectedRegion ? ` in ${selectedRegion}` : "";
+
+    const noResultsMessage = searchText
+        ? `Nothing matches “${searchText}”${regionText}. Try a different country, capital, language or currency.`
+        : `There are no destinations listed${regionText}.`;
 
     return (
         <main>
@@ -83,34 +92,68 @@ function Explore({
             )}
 
             {loading && (
-                <div className="loading-panel" role="status">
-                    <span className="loading-spinner" aria-hidden="true" />
-                    <p>Loading destinations...</p>
-                </div>
+                <LoadingState
+                    message="Loading destinations..."
+                    variant="inline"
+                >
+                    <CountryGridSkeleton count={6} />
+                </LoadingState>
             )}
 
             {!loading && error && (
-                <div className="error-state" role="alert">
-                    <h2>Unable to load destinations</h2>
-                    <p>{error}</p>
+                <ErrorBanner
+                    title="Unable to load destinations"
+                    message={error}
+                    onRetry={onRetry}
+                />
+            )}
 
+            {!loading && !error && countries.length === 0 && (
+                <EmptyState
+                    variant="location"
+                    title="No destinations available"
+                    message="The country service didn't return any destinations right now."
+                >
                     <button
                         type="button"
-                        className="button"
+                        className="destination-link"
                         onClick={onRetry}
                     >
-                        Try again
+                        Refresh destinations
                     </button>
-                </div>
+                </EmptyState>
             )}
 
-            {!loading && !error && shown.length === 0 && (
-                <p className="no-results">
-                    {searchText
-                        ? `No destinations found matching "${searchText}".`
-                        : "No destinations are currently available."}
-                </p>
-            )}
+            {!loading &&
+                !error &&
+                countries.length > 0 &&
+                shown.length === 0 && (
+                    <EmptyState
+                        variant="search"
+                        title="No countries found"
+                        message={noResultsMessage}
+                    >
+                        {searchText && (
+                            <button
+                                type="button"
+                                className="destination-link"
+                                onClick={onClearSearch}
+                            >
+                                Clear search
+                            </button>
+                        )}
+
+                        {selectedRegion && (
+                            <button
+                                type="button"
+                                className="destination-link"
+                                onClick={() => setSelectedRegion("")}
+                            >
+                                Show all regions
+                            </button>
+                        )}
+                    </EmptyState>
+                )}
 
             {!loading && !error && shown.length > 0 && (
                 <div className="country-grid">

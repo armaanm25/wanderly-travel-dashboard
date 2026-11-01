@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchCurrentWeather } from "../api/weather";
+import LoadingState from "../components/LoadingState";
+import EmptyState from "../components/EmptyState";
 
 const numberFormat = new Intl.NumberFormat("en");
 
@@ -8,15 +10,15 @@ function getWeatherStyle(condition) {
   const normalized = condition?.toLowerCase() || "";
 
   if (normalized.includes("thunder")) {
-    return { emoji: "⛈️", background: "#e9e5f5" };
+    return { emoji: "⛈️", tone: "thunderstorm" };
   }
 
   if (normalized.includes("drizzle") || normalized.includes("rain")) {
-    return { emoji: "🌧️", background: "#dcecf8" };
+    return { emoji: "🌧️", tone: "rain" };
   }
 
   if (normalized.includes("snow")) {
-    return { emoji: "❄️", background: "#e8f3fa" };
+    return { emoji: "❄️", tone: "snow" };
   }
 
   if (
@@ -24,18 +26,18 @@ function getWeatherStyle(condition) {
     normalized.includes("fog") ||
     normalized.includes("haze")
   ) {
-    return { emoji: "🌫️", background: "#e8edf0" };
+    return { emoji: "🌫️", tone: "mist" };
   }
 
   if (normalized.includes("clear")) {
-    return { emoji: "☀️", background: "#fff0cf" };
+    return { emoji: "☀️", tone: "clear" };
   }
 
   if (normalized.includes("cloud")) {
-    return { emoji: "⛅", background: "#e5edf5" };
+    return { emoji: "⛅", tone: "clouds" };
   }
 
-  return { emoji: "🌤️", background: "#e8f1f5" };
+  return { emoji: "🌤️", tone: "default" };
 }
 
 function Compare({ countries }) {
@@ -43,45 +45,26 @@ function Compare({ countries }) {
   const [rightId, setRightId] = useState("");
   const [weatherById, setWeatherById] = useState({});
 
-  // Keep the selected countries valid when the shortlist changes.
+  const validIds = countries.map((country) => country.id);
+
+  const activeLeftId = validIds.includes(leftId) ? leftId : (validIds[0] ?? "");
+
+  const activeRightId =
+    validIds.includes(rightId) && rightId !== activeLeftId
+      ? rightId
+      : (validIds.find((id) => id !== activeLeftId) ?? "");
+
+  const firstCountry = countries.find((country) => country.id === activeLeftId);
+  const secondCountry = countries.find(
+    (country) => country.id === activeRightId,
+  );
+
   useEffect(() => {
-    const validIds = countries.map((country) => country.id);
-
-    setLeftId((currentId) =>
-      validIds.includes(currentId) ? currentId : (validIds[0] ?? ""),
-    );
-
-    setRightId((currentId) => {
-      if (validIds.includes(currentId) && currentId !== leftId) {
-        return currentId;
-      }
-
-      return validIds.find((id) => id !== leftId) ?? "";
-    });
-  }, [countries, leftId]);
-
-  const firstCountry = countries.find((country) => country.id === leftId);
-  const secondCountry = countries.find((country) => country.id === rightId);
-
-  // Fetch current weather for both selected capitals.
-  useEffect(() => {
-    if (!firstCountry || !secondCountry) {
-      setWeatherById({});
-      return;
-    }
+    if (!firstCountry || !secondCountry) return undefined;
 
     const controller = new AbortController();
 
     const selectedCountries = [firstCountry, secondCountry];
-
-    setWeatherById(
-      Object.fromEntries(
-        selectedCountries.map((country) => [
-          country.id,
-          { loading: true, data: null, error: "" },
-        ]),
-      ),
-    );
 
     async function loadWeather(country) {
       try {
@@ -134,9 +117,10 @@ function Compare({ countries }) {
     const nextId = event.target.value;
     setLeftId(nextId);
 
-    if (nextId === rightId) {
-      const alternative = countries.find((country) => country.id !== nextId);
-      setRightId(alternative?.id ?? "");
+    if (nextId === activeRightId) {
+      setRightId(activeLeftId);
+    } else {
+      setRightId(activeRightId);
     }
   }
 
@@ -144,15 +128,16 @@ function Compare({ countries }) {
     const nextId = event.target.value;
     setRightId(nextId);
 
-    if (nextId === leftId) {
-      const alternative = countries.find((country) => country.id !== nextId);
-      setLeftId(alternative?.id ?? "");
+    if (nextId === activeLeftId) {
+      setLeftId(activeRightId);
+    } else {
+      setLeftId(activeLeftId);
     }
   }
 
   function swapCountries() {
-    setLeftId(rightId);
-    setRightId(leftId);
+    setLeftId(activeRightId);
+    setRightId(activeLeftId);
   }
 
   function renderCountryFacts(country) {
@@ -202,10 +187,7 @@ function Compare({ countries }) {
         </p>
 
         {!weather || weather.loading ? (
-          <div className="weather-loading" role="status">
-            <span className="loading-spinner" aria-hidden="true" />
-            <p>Loading current weather...</p>
-          </div>
+          <LoadingState message="Loading current weather..." variant="compact" />
         ) : weather.error || !weather.data ? (
           <div className="weather-error" role="alert">
             <p>Weather is currently unavailable.</p>
@@ -219,10 +201,7 @@ function Compare({ countries }) {
               return (
                 <div className="comparison-weather-main">
                   <div
-                    className="comparison-weather-icon"
-                    style={{
-                      backgroundColor: weatherStyle.background,
-                    }}
+                    className={`comparison-weather-icon weather-tone-${weatherStyle.tone}`}
                   >
                     {weatherStyle.emoji}
                   </div>
@@ -266,12 +245,21 @@ function Compare({ countries }) {
               src={country.flagUrl}
               alt={`Flag of ${country.name}`}
               className="comparison-flag"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+                e.currentTarget.nextElementSibling.style.display = "grid";
+              }}
             />
-          ) : (
-            <span className="comparison-flag-placeholder">
-              {country.flag || "🌍"}
-            </span>
-          )}
+          ) : null}
+
+          <span
+            className="comparison-flag-placeholder"
+            style={{ display: country.flagUrl ? "none" : "grid" }}
+            role="img"
+            aria-label={`Flag unavailable for ${country.name}`}
+          >
+            {country.flag || "🌍"}
+          </span>
 
           <h2>{country.name}</h2>
         </div>
@@ -294,16 +282,15 @@ function Compare({ countries }) {
           Select destinations from your shortlist to compare their country
           information.
         </p>
-        <div className="shortlist-empty">
-          <h2>No destinations to compare yet</h2>
-          <p>
-            Add at least two destinations to your shortlist before comparing
-            them.
-          </p>
+        <EmptyState
+          variant="saved"
+          title="No destinations to compare yet"
+          message="Add at least two destinations to your shortlist before comparing them."
+        >
           <Link to="/" className="destination-link">
             Explore destinations
           </Link>
-        </div>
+        </EmptyState>
       </main>
     );
   }
@@ -313,13 +300,15 @@ function Compare({ countries }) {
       <main>
         <h1>Compare Destinations</h1>
         <p>You need at least two shortlisted destinations to compare them.</p>
-        <div className="shortlist-empty">
-          <h2>{countries[0].name} is on your shortlist</h2>
-          <p>Add one more destination to unlock the comparison.</p>
+        <EmptyState
+          variant="saved"
+          title={`${countries[0].name} is on your shortlist`}
+          message="Add one more destination to unlock the comparison."
+        >
           <Link to="/" className="destination-link">
             Find another destination
           </Link>
-        </div>
+        </EmptyState>
       </main>
     );
   }
@@ -335,7 +324,7 @@ function Compare({ countries }) {
       <div className="compare-controls">
         <label>
           First destination
-          <select value={leftId} onChange={handleLeftChange}>
+          <select value={activeLeftId} onChange={handleLeftChange}>
             {countries.map((country) => (
               <option key={country.id} value={country.id}>
                 {country.name}
@@ -355,7 +344,7 @@ function Compare({ countries }) {
 
         <label>
           Second destination
-          <select value={rightId} onChange={handleRightChange}>
+          <select value={activeRightId} onChange={handleRightChange}>
             {countries.map((country) => (
               <option key={country.id} value={country.id}>
                 {country.name}

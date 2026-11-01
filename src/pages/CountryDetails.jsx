@@ -1,126 +1,112 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 
-import { fetchCountries } from "../api/countries";
 import { fetchCurrentWeather } from "../api/weather";
 
 import WeatherCard from "../components/WeatherCard";
+import LoadingState from "../components/LoadingState";
+import ErrorBanner from "../components/ErrorBanner";
+import EmptyState from "../components/EmptyState";
+import { CountryDetailsSkeleton } from "../components/Skeleton";
 
-function CountryDetails() {
+function CountryDetails({ countries = [], loading, error, onRetry }) {
   const { name } = useParams();
 
-  const [country, setCountry] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const [weather, setWeather] = useState(null);
-  const [weatherLoading, setWeatherLoading] = useState(false);
-  const [weatherError, setWeatherError] = useState("");
   const [weatherRetry, setWeatherRetry] = useState(0);
+  const [weatherResult, setWeatherResult] = useState({
+    key: "",
+    data: null,
+    error: "",
+  });
 
-  // Retrieve the selected country from the live REST Countries data.
+  const country = useMemo(
+    () =>
+      countries.find(
+        (item) => item.id.toLowerCase() === name.toLowerCase()
+      ) ?? null,
+    [countries, name]
+  );
+
+  const weatherUnavailable =
+    Boolean(country) && (country.capital === "N/A" || !country.code);
+
+  const weatherKey = country ? `${country.id}:${weatherRetry}` : "";
+
   useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadCountry() {
-      setLoading(true);
-      setError("");
-      setCountry(null);
-      setWeather(null);
-      setWeatherError("");
-
-      try {
-        const countries = await fetchCountries(controller.signal);
-
-        const selectedCountry = countries.find(
-          (item) => item.id.toLowerCase() === name.toLowerCase()
-        );
-
-        if (!selectedCountry) {
-          throw new Error("We couldn't find that destination.");
-        }
-
-        setCountry(selectedCountry);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          setError(err.message);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadCountry();
-
-    return () => controller.abort();
-  }, [name]);
-
-  // Retrieve current weather using the shared weather service.
-  useEffect(() => {
-    if (!country) return;
+    if (!country || weatherUnavailable) return undefined;
 
     const controller = new AbortController();
+    const requestKey = `${country.id}:${weatherRetry}`;
 
-    async function loadWeather() {
-      setWeatherLoading(true);
-      setWeatherError("");
-      setWeather(null);
-
-      if (country.capital === "N/A" || !country.code) {
-        setWeatherError(
-          "Weather is unavailable for this destination."
-        );
-        setWeatherLoading(false);
-        return;
-      }
-
-      try {
-        const result = await fetchCurrentWeather(
-          country.capital,
-          country.code.toUpperCase(),
-          controller.signal
-        );
-
-        setWeather(result);
-      } catch (err) {
+    fetchCurrentWeather(
+      country.capital,
+      country.code.toUpperCase(),
+      controller.signal
+    )
+      .then((data) => {
+        setWeatherResult({ key: requestKey, data, error: "" });
+      })
+      .catch((err) => {
         if (err.name !== "AbortError") {
-          setWeatherError(err.message);
+          setWeatherResult({ key: requestKey, data: null, error: err.message });
         }
-      } finally {
-        if (!controller.signal.aborted) {
-          setWeatherLoading(false);
-        }
-      }
-    }
-
-    loadWeather();
+      });
 
     return () => controller.abort();
-  }, [country, weatherRetry]);
+  }, [country, weatherRetry, weatherUnavailable]);
 
   if (loading) {
     return (
       <main>
-        <div className="loading-panel" role="status">
-          <span className="loading-spinner" aria-hidden="true" />
-          <p>Loading country details...</p>
-        </div>
+        <LoadingState message="Loading country details..." variant="inline">
+          <CountryDetailsSkeleton />
+        </LoadingState>
       </main>
     );
   }
 
-  if (error || !country) {
+  if (error) {
     return (
       <main>
-        <div className="error-state" role="alert">
-          <h1>Country not found</h1>
-          <p>{error || "We couldn't find that destination."}</p>
-        </div>
+        <ErrorBanner
+          title="Unable to load country details"
+          message={error}
+          onRetry={onRetry}
+        />
+
+        <Link to="/" className="destination-link back-link">
+          Back to Explore
+        </Link>
       </main>
     );
   }
+
+  if (!country) {
+    return (
+      <main>
+        <EmptyState
+          variant="location"
+          title="Country not found"
+          message="We couldn't find that destination. It may have been renamed or the link may be incorrect."
+        >
+          <Link to="/" className="destination-link">
+            Explore destinations
+          </Link>
+        </EmptyState>
+      </main>
+    );
+  }
+
+  const weatherLoading =
+    !weatherUnavailable && weatherResult.key !== weatherKey;
+
+  const weather = weatherLoading ? null : weatherResult.data;
+
+  const weatherError = weatherUnavailable
+    ? "Weather is unavailable for this destination."
+    : weatherLoading
+      ? ""
+      : weatherResult.error;
 
   const facts = [
     {
@@ -172,9 +158,10 @@ function CountryDetails() {
 
       <section aria-label="Current capital weather">
         {weatherLoading && (
-          <p className="loading-state" role="status">
-            Loading weather for {country.capital}...
-          </p>
+          <LoadingState
+            message={`Loading weather for ${country.capital}...`}
+            variant="compact"
+          />
         )}
 
         {!weatherLoading && weather && (
@@ -186,18 +173,17 @@ function CountryDetails() {
         )}
 
         {!weatherLoading && weatherError && (
-          <div className="error-state" role="alert">
-            <h2>Weather unavailable</h2>
-            <p>{weatherError}</p>
-
-            <button
-              type="button"
-              className="button"
-              onClick={() => setWeatherRetry((count) => count + 1)}
-            >
-              Retry weather
-            </button>
-          </div>
+          <ErrorBanner
+            compact
+            title="Weather unavailable"
+            message={weatherError}
+            onRetry={
+              weatherUnavailable
+                ? undefined
+                : () => setWeatherRetry((count) => count + 1)
+            }
+            retryLabel="Retry weather"
+          />
         )}
       </section>
 

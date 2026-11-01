@@ -1,14 +1,23 @@
 import { Link } from "react-router-dom";
+
 import CountryCard from "../components/CountryCard";
+import LoadingState from "../components/LoadingState";
+import ErrorBanner from "../components/ErrorBanner";
+import EmptyState from "../components/EmptyState";
+import { CountryGridSkeleton } from "../components/Skeleton";
 
 function Shortlist({
     countries,
     shortlistIds,
+    pendingCount = 0,
     onToggleShortlist,
     loading,
     error,
     onRetry
 }) {
+    const hasSavedItems = shortlistIds.length > 0;
+    const waitingForData = loading && pendingCount > 0;
+
     return (
         <main>
             <h1>My Shortlist</h1>
@@ -17,42 +26,59 @@ function Shortlist({
                 Keep track of destinations you may want to visit.
             </p>
 
-            {!loading && error && (
-                <div className="error-state" role="alert">
-                    <h2>Unable to load destinations</h2>
-                    <p>{error}</p>
-
-                    <button
-                        type="button"
-                        className="button"
-                        onClick={onRetry}
-                    >
-                        Try again
-                    </button>
-                </div>
+            {!loading && error && hasSavedItems && (
+                <ErrorBanner
+                    compact={countries.length > 0}
+                    title={
+                        countries.length > 0
+                            ? "Showing your saved details"
+                            : "Unable to load destinations"
+                    }
+                    message={
+                        countries.length > 0
+                            ? `Live country data couldn't be refreshed. ${error}`
+                            : error
+                    }
+                    onRetry={onRetry}
+                />
             )}
 
-            {loading && (
-                <div className="loading-panel" role="status">
-                    <span className="loading-spinner" aria-hidden="true" />
-                    <p>Loading your shortlisted destinations...</p>
-                </div>
-            )}
-
-            {!loading && !error && countries.length === 0 && (
-                <div className="shortlist-empty">
-                    <h2>Your shortlist is empty</h2>
-                    <p>
-                        Explore destinations and add the countries you are
-                        interested in visiting.
-                    </p>
+            {!hasSavedItems && (
+                <EmptyState
+                    variant="saved"
+                    title="Your shortlist is empty"
+                    message="Explore destinations and add the countries you are interested in visiting."
+                >
                     <Link to="/" className="destination-link">
                         Explore destinations
                     </Link>
-                </div>
+                </EmptyState>
             )}
 
-            {!loading && !error && countries.length > 0 && (
+            {waitingForData && countries.length === 0 && (
+                <LoadingState
+                    message="Loading your shortlisted destinations..."
+                    variant="inline"
+                >
+                    <CountryGridSkeleton
+                        count={Math.min(pendingCount, 3)}
+                    />
+                </LoadingState>
+            )}
+
+            {!loading && !error && hasSavedItems && countries.length === 0 && (
+                <EmptyState
+                    variant="saved"
+                    title="Saved destinations unavailable"
+                    message="The destinations on your shortlist are no longer listed. Explore to find new ones."
+                >
+                    <Link to="/" className="destination-link">
+                        Explore destinations
+                    </Link>
+                </EmptyState>
+            )}
+
+            {countries.length > 0 && (
                 <>
                     <div className="shortlist-heading">
                         <p>
