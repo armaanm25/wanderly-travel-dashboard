@@ -1,49 +1,98 @@
 import { Link } from "react-router-dom";
 
-// Compact formatter: 125700000 -> "125.7M"
 const compactNumber = new Intl.NumberFormat("en", {
     notation: "compact",
     maximumFractionDigits: 1
 });
 
-function CountryCard({ country }) {
+function CountryCard({
+    country,
+    isShortlisted = false,
+    onToggleShortlist
+}) {
     const facts = [
         { label: "Capital", value: country.capital },
-        { label: "Weather", value: `${country.temperature}°C` },
-        { label: "Population", value: compactNumber.format(country.population) },
-        { label: "Currency", value: country.currency }
+        {
+            label: "Population",
+            value: compactNumber.format(country.population)
+        },
+        { label: "Currency", value: country.currency },
+        { label: "Region", value: country.region }
     ];
 
     return (
-        <article className="destination-card" data-region={country.region}>
-
+        <article
+            className="destination-card"
+            data-region={country.region}
+        >
             <header className="destination-header">
-                <img
-                    className="destination-flag"
-                    src={`https://flagcdn.com/${country.code}.svg`}
-                    alt={`Flag of ${country.name}`}
-                    loading="lazy"
-                />
+                {country.flagUrl ? (
+                    <img
+                        className="destination-flag"
+                        src={country.flagUrl}
+                        alt={`Flag of ${country.name}`}
+                        loading="lazy"
+                        onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                            e.currentTarget.nextElementSibling.style.display = "grid";
+                        }}
+                    />
+                ) : null}
+
+                <span
+                    className="destination-flag flag-placeholder"
+                    style={{
+                        display: country.flagUrl ? "none" : "grid"
+                    }}
+                    role="img"
+                    aria-label={`Flag unavailable for ${country.name}`}
+                >
+                    {country.flag || "🌍"}
+                </span>
 
                 <div>
                     <h2>{country.name}</h2>
-                    <span className="destination-region">{country.region}</span>
+                    <span className="destination-region">
+                        {country.region}
+                    </span>
                 </div>
             </header>
 
             <dl className="destination-facts">
                 {facts.map((fact) => (
-                    <div key={fact.label} className="destination-fact">
+                    <div
+                        key={fact.label}
+                        className="destination-fact"
+                    >
                         <dt>{fact.label}</dt>
                         <dd>{fact.value}</dd>
                     </div>
                 ))}
             </dl>
 
-            <Link to={`/country/${country.id}`} className="destination-link">
-                View details
-            </Link>
+            <div className="destination-card-actions">
+                <Link
+                    to={`/country/${country.id}`}
+                    className="destination-link"
+                >
+                    View details
+                </Link>
 
+                {onToggleShortlist && (
+                    <button
+                        type="button"
+                        className={`shortlist-toggle ${
+                            isShortlisted ? "is-shortlisted" : ""
+                        }`}
+                        onClick={() => onToggleShortlist(country.id)}
+                        aria-pressed={isShortlisted}
+                    >
+                        {isShortlisted
+                            ? "✓ Remove from Shortlist"
+                            : "+ Add to Shortlist"}
+                    </button>
+                )}
+            </div>
         </article>
     );
 }

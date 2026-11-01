@@ -1,9 +1,16 @@
 import { useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+    Link,
+    NavLink,
+    useLocation,
+    useNavigate
+} from "react-router-dom";
+
 import SearchBar from "./SearchBar";
 
 function Navbar({ query, onQueryChange }) {
     const [searchOpen, setSearchOpen] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -11,32 +18,45 @@ function Navbar({ query, onQueryChange }) {
     function handleQueryChange(value) {
         onQueryChange(value);
 
-        // Searching from any other page jumps to the results on Explore
         if (location.pathname !== "/") {
             navigate("/");
         }
     }
 
+    function closeMenu() {
+        setMenuOpen(false);
+    }
+
     function handleKeyDown(e) {
         if (e.key === "Escape") {
             setSearchOpen(false);
+            setMenuOpen(false);
         }
     }
 
     return (
-        <header className="site-header">
-            <nav>
-                <Link to="/" className="nav-brand">
+        <header className="site-header" onKeyDown={handleKeyDown}>
+            <nav className="navbar">
+                <Link to="/" className="nav-brand" onClick={closeMenu}>
                     <span className="nav-logo" aria-hidden="true">W</span>
                     <span className="nav-brand-text">Wanderly</span>
                 </Link>
 
-                <div className="nav-links">
-                    <NavLink to="/" end>
+                <div
+                    className={`nav-links ${menuOpen ? "menu-open" : ""}`}
+                    id="primary-navigation"
+                >
+                    <NavLink to="/" end onClick={closeMenu}>
                         Explore
                     </NavLink>
-                    <NavLink to="/shortlist">Shortlist</NavLink>
-                    <NavLink to="/compare">Compare</NavLink>
+
+                    <NavLink to="/shortlist" onClick={closeMenu}>
+                        Shortlist
+                    </NavLink>
+
+                    <NavLink to="/compare" onClick={closeMenu}>
+                        Compare
+                    </NavLink>
                 </div>
 
                 <div className="nav-actions">
@@ -45,7 +65,8 @@ function Navbar({ query, onQueryChange }) {
                         className="icon-button"
                         aria-label="Search destinations"
                         aria-expanded={searchOpen}
-                        onClick={() => setSearchOpen(!searchOpen)}
+                        aria-controls="search-drawer"
+                        onClick={() => setSearchOpen((open) => !open)}
                     >
                         <svg
                             width="18"
@@ -65,8 +86,9 @@ function Navbar({ query, onQueryChange }) {
 
                     <Link
                         to="/shortlist"
-                        className="icon-button"
+                        className="icon-button shortlist-button"
                         aria-label="Go to shortlist"
+                        onClick={closeMenu}
                     >
                         <svg
                             width="18"
@@ -82,11 +104,51 @@ function Navbar({ query, onQueryChange }) {
                             <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
                         </svg>
                     </Link>
+
+                    <button
+                        type="button"
+                        className="icon-button menu-toggle"
+                        aria-label={menuOpen ? "Close menu" : "Open menu"}
+                        aria-expanded={menuOpen}
+                        aria-controls="primary-navigation"
+                        onClick={() => setMenuOpen((open) => !open)}
+                    >
+                        {menuOpen ? (
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                            </svg>
+                        ) : (
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M4 6h16" />
+                                <path d="M4 12h16" />
+                                <path d="M4 18h16" />
+                            </svg>
+                        )}
+                    </button>
                 </div>
             </nav>
 
             {searchOpen && (
-                <div className="search-drawer" onKeyDown={handleKeyDown}>
+                <div className="search-drawer" id="search-drawer">
                     <SearchBar
                         placeholder="Search countries or destinations..."
                         query={query}

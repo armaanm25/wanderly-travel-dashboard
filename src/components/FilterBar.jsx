@@ -1,11 +1,13 @@
-function FilterBar({ regions }) {
+function FilterBar({ regions, selectedRegion, onRegionChange }) {
     return (
         <div className="filter-bar">
-
             <label>
                 Region:
 
-                <select>
+                <select
+                    value={selectedRegion}
+                    onChange={(e) => onRegionChange(e.target.value)}
+                >
                     <option value="">All Regions</option>
 
                     {regions.map((region) => (
@@ -14,9 +16,7 @@ function FilterBar({ regions }) {
                         </option>
                     ))}
                 </select>
-
             </label>
-
         </div>
     );
 }
