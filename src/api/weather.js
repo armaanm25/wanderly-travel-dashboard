@@ -1,3 +1,5 @@
+import { fetchJson } from "./http";
+
 const API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY;
 
 export async function fetchCurrentWeather(city, countryCode, signal) {
@@ -15,16 +17,14 @@ export async function fetchCurrentWeather(city, countryCode, signal) {
         units: "metric"
     });
 
-    const response = await fetch(
+    const { response, data } = await fetchJson(
         `https://api.openweathermap.org/data/2.5/weather?${params}`,
         { signal }
     );
 
-    const data = await response.json();
-
-    if (!response.ok) {
+    if (!response.ok || !data) {
         throw new Error(
-            data.message || "Unable to retrieve weather information."
+            data?.message || "Unable to retrieve weather information."
         );
     }
 

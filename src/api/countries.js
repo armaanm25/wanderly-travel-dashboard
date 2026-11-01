@@ -1,3 +1,5 @@
+import { fetchJson } from "./http";
+
 const BASE_URL = "https://api.restcountries.com/countries/v5";
 
 const API_KEY = import.meta.env.VITE_REST_COUNTRIES_API_KEY;
@@ -94,24 +96,25 @@ export async function fetchCountries(signal) {
       offset: String(offset),
     });
 
-    const response = await fetch(`${BASE_URL}?${params}`, {
-      headers: {
-        Authorization: `Bearer ${API_KEY}`,
+    const { response, data: result } = await fetchJson(
+      `${BASE_URL}?${params}`,
+      {
+        headers: {
+          Authorization: `Bearer ${API_KEY}`,
+        },
+        signal,
       },
-      signal,
-    });
-
-    const result = await response.json();
+    );
 
     if (!response.ok) {
       const message =
-        result.errors?.[0]?.message ||
+        result?.errors?.[0]?.message ||
         `Country service returned an error (${response.status}).`;
 
       throw new Error(message);
     }
 
-    const records = result.data?.objects;
+    const records = result?.data?.objects;
 
     if (!Array.isArray(records)) {
       throw new Error("The country service returned an unexpected response.");
@@ -119,7 +122,7 @@ export async function fetchCountries(signal) {
 
     countries.push(...records.map(normalizeCountry));
 
-    hasMore = result.data?.meta?.more === true;
+    hasMore = result?.data?.meta?.more === true;
     offset += records.length;
 
     if (records.length === 0) {
