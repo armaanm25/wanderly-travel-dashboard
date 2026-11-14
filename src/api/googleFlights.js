@@ -1,55 +1,18 @@
 import { fetchJson } from "./http";
 
-const API_KEY = import.meta.env.VITE_RAPIDAPI_KEY;
-const FLIGHTS_HOST =
-  import.meta.env.VITE_RAPIDAPI_GOOGLE_FLIGHTS_HOST ||
-  "google-flights2.p.rapidapi.com";
-
 const CURRENCY = "USD";
 const MAX_AIRPORTS_PER_PLACE = 3;
 
-// Airport lookups are cached for good and search results for a few hours to
-// stay well inside the plan's monthly request limit.
-const PLACE_CACHE_PREFIX = "wanderly-flights-place:";
-const RESULT_CACHE_PREFIX = "wanderly-flights-result:";
-const RESULT_TTL_MS = 12 * 60 * 60 * 1000;
-
-function cacheGet(key, ttl) {
-  try {
-    const cached = JSON.parse(localStorage.getItem(key));
-
-    if (cached && (ttl == null || Date.now() - cached.savedAt < ttl)) {
-      return cached.value;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
-function cacheSet(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value }));
-  } catch {
-    return;
-  }
-}
+// The server holds the RapidAPI key and caches every response.
+const ROUTES = {
+  "/api/v1/searchAirport": "/api/flights/airports",
+  "/api/v1/searchFlights": "/api/flights/search",
+};
 
 async function flightsGet(path, params, signal) {
-  if (!API_KEY) {
-    throw new Error("RapidAPI key is missing.");
-  }
-
   const { response, data } = await fetchJson(
-    `https://${FLIGHTS_HOST}${path}?${new URLSearchParams(params)}`,
-    {
-      headers: {
-        "x-rapidapi-key": API_KEY,
-        "x-rapidapi-host": FLIGHTS_HOST,
-      },
-      signal,
-    },
+    `${ROUTES[path]}?${new URLSearchParams(params)}`,
+    { signal },
   );
 
   if (response.status === 429) {
@@ -71,11 +34,6 @@ async function flightsGet(path, params, signal) {
 
 // Turns "New York" into { codes: ["JFK", "LGA", "EWR"], name: "New York" }.
 async function resolvePlace(query, countryName, signal) {
-  const cacheKey = `${PLACE_CACHE_PREFIX}${query.toLowerCase()}|${countryName ?? ""}`;
-  const cached = cacheGet(cacheKey);
-
-  if (cached) return cached;
-
   const groups = await flightsGet("/api/v1/searchAirport", { query }, signal);
 
   const group =
@@ -94,7 +52,6 @@ async function resolvePlace(query, countryName, signal) {
 
   const place = { codes, name: group.title };
 
-  cacheSet(cacheKey, place);
 
   return place;
 }
@@ -142,11 +99,6 @@ export async function searchFlights(
     params.return_date = returnDate;
   }
 
-  const cacheKey = `${RESULT_CACHE_PREFIX}${JSON.stringify(params)}`;
-  const cached = cacheGet(cacheKey, RESULT_TTL_MS);
-
-  if (cached) return cached;
-
   const data = await flightsGet("/api/v1/searchFlights", params, signal);
 
   const itineraries = [
@@ -173,7 +125,6 @@ export async function searchFlights(
       .sort((a, b) => a.price - b.price),
   };
 
-  cacheSet(cacheKey, result);
 
   return result;
 }

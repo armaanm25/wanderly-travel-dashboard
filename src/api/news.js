@@ -1,11 +1,6 @@
 import { isTourismRelated } from "../utils/tourism";
 import { fetchJson } from "./http";
 
-const API_KEY = import.meta.env.VITE_RAPIDAPI_KEY;
-const NEWS_HOST =
-  import.meta.env.VITE_RAPIDAPI_NEWS_HOST ||
-  "reuters-business-and-financial-news.p.rapidapi.com";
-
 const REUTERS_URL = "https://www.reuters.com";
 // Reuters is searched by tag, so tourism filtering happens on our side. Fetch
 // big pages and keep going until enough relevant stories turn up.
@@ -75,24 +70,20 @@ function normalizeArticle(article) {
 }
 
 async function fetchNewsPage(keyword, page, signal) {
-  if (!API_KEY) {
-    throw new Error("RapidAPI key is missing.");
-  }
-
   if (!keyword) {
     throw new Error("No location to search news for.");
   }
 
-  const { response, data } = await fetchJson(
-    `https://${NEWS_HOST}/get-articles-by-keyword-name/${encodeURIComponent(keyword)}/${page}/${PAGE_SIZE}`,
-    {
-      headers: {
-        "x-rapidapi-key": API_KEY,
-        "x-rapidapi-host": NEWS_HOST,
-      },
-      signal,
-    },
-  );
+  // The server holds the RapidAPI key and caches each page.
+  const params = new URLSearchParams({
+    keyword,
+    page: String(page),
+    pageSize: String(PAGE_SIZE),
+  });
+
+  const { response, data } = await fetchJson(`/api/news/reuters?${params}`, {
+    signal,
+  });
 
   if (!response.ok || !Array.isArray(data?.articles)) {
     throw new Error(data?.message || "Unable to retrieve news right now.");

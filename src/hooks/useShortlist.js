@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-export const SHORTLIST_STORAGE_KEY = "wanderly-shortlist";
+// v2 holds destinations (cities and places). The old key held countries.
+export const SHORTLIST_STORAGE_KEY = "wanderly-shortlist-v2";
 
+// Saved with each item so the shortlist renders without a network call.
 const SNAPSHOT_FIELDS = [
   "id",
-  "code",
   "name",
-  "officialName",
-  "capital",
-  "region",
-  "subregion",
-  "population",
-  "currency",
-  "languages",
-  "flag",
-  "flagUrl",
+  "lat",
+  "lon",
+  "airport",
+  "tags",
+  "bestMonths",
+  "budget",
+  "blurb",
+  "image",
+  "wikiUrl",
+  "country",
 ];
 
-function toSnapshot(country) {
+function toSnapshot(destination) {
   return Object.fromEntries(
-    SNAPSHOT_FIELDS.filter((field) => country[field] !== undefined).map(
-      (field) => [field, country[field]],
+    SNAPSHOT_FIELDS.filter((field) => destination[field] !== undefined).map(
+      (field) => [field, destination[field]],
     ),
   );
 }
@@ -29,32 +31,21 @@ function parseShortlist(raw) {
   try {
     const parsed = JSON.parse(raw);
 
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
+    if (!Array.isArray(parsed)) return [];
 
     const seen = new Set();
 
-    return parsed
-      .map((item) => {
-        if (typeof item === "string") {
-          return { id: item };
-        }
+    return parsed.filter((item) => {
+      const valid =
+        item &&
+        typeof item === "object" &&
+        typeof item.id === "string" &&
+        typeof item.name === "string" &&
+        !seen.has(item.id);
 
-        if (item && typeof item === "object" && typeof item.id === "string") {
-          return item;
-        }
-
-        return null;
-      })
-      .filter((item) => {
-        if (!item || seen.has(item.id)) {
-          return false;
-        }
-
-        seen.add(item.id);
-        return true;
-      });
+      if (valid) seen.add(item.id);
+      return valid;
+    });
   } catch {
     return [];
   }
@@ -77,27 +68,18 @@ function writeShortlist(items) {
   }
 }
 
-export default function useShortlist(countries = []) {
-  const [savedItems, setSavedItems] = useState(readShortlist);
-
-  const countriesById = useMemo(
-    () => new Map(countries.map((country) => [country.id, country])),
-    [countries],
-  );
+export default function useShortlist() {
+  const [items, setItems] = useState(readShortlist);
 
   useEffect(() => {
-    writeShortlist(
-      savedItems.map((item) => {
-        const latest = countriesById.get(item.id);
-        return latest ? toSnapshot(latest) : item;
-      }),
-    );
-  }, [savedItems, countriesById]);
+    writeShortlist(items);
+  }, [items]);
 
+  // Keep several open tabs in sync.
   useEffect(() => {
     function handleStorage(event) {
       if (event.key === SHORTLIST_STORAGE_KEY) {
-        setSavedItems(event.newValue ? parseShortlist(event.newValue) : []);
+        setItems(event.newValue ? parseShortlist(event.newValue) : []);
       }
     }
 
@@ -105,49 +87,31 @@ export default function useShortlist(countries = []) {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  const addToShortlist = useCallback((country) => {
-    setSavedItems((currentItems) =>
-      currentItems.some((item) => item.id === country.id)
-        ? currentItems
-        : [...currentItems, toSnapshot(country)],
+  const toggleShortlist = useCallback((destination) => {
+    setItems((current) =>
+      current.some((item) => item.id === destination.id)
+        ? current.filter((item) => item.id !== destination.id)
+        : [...current, toSnapshot(destination)],
     );
   }, []);
 
-  const removeFromShortlist = useCallback((countryId) => {
-    setSavedItems((currentItems) =>
-      currentItems.filter((item) => item.id !== countryId),
+  // Replace saved snapshots with fresher data from the server.
+  const refreshShortlist = useCallback((latest) => {
+    const byId = new Map(latest.map((item) => [item.id, item]));
+
+    setItems((current) =>
+      current.map((item) =>
+        byId.has(item.id) ? toSnapshot(byId.get(item.id)) : item,
+      ),
     );
   }, []);
 
-  const toggleShortlist = useCallback((country) => {
-    setSavedItems((currentItems) =>
-      currentItems.some((item) => item.id === country.id)
-        ? currentItems.filter((item) => item.id !== country.id)
-        : [...currentItems, toSnapshot(country)],
-    );
-  }, []);
-
-  const shortlistIds = useMemo(
-    () => savedItems.map((item) => item.id),
-    [savedItems],
-  );
-
-  const shortlistedCountries = useMemo(
-    () =>
-      savedItems
-        .map((item) => countriesById.get(item.id) ?? item)
-        .filter((country) => Boolean(country.name)),
-    [savedItems, countriesById],
-  );
-
-  const pendingCount = savedItems.length - shortlistedCountries.length;
+  const shortlistIds = useMemo(() => items.map((item) => item.id), [items]);
 
   return {
+    shortlist: items,
     shortlistIds,
-    shortlistedCountries,
-    pendingCount,
-    addToShortlist,
-    removeFromShortlist,
     toggleShortlist,
+    refreshShortlist,
   };
 }

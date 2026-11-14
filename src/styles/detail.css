@@ -68,6 +68,118 @@ span.detail-flag {
   background: var(--color-surface);
 }
 
+/* ---------- Destination hero: photo beside the story ---------- */
+
+.place-hero {
+  --card-accent: var(--color-primary-text);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-width: 0;
+  margin-bottom: var(--space-5);
+  overflow: hidden;
+  background: color-mix(in oklab, var(--card-accent) 7%, var(--color-surface));
+  border: 1px solid color-mix(in oklab, var(--card-accent) 20%, var(--color-border));
+  border-radius: var(--radius-xl);
+}
+
+.place-hero-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  background: color-mix(in oklab, var(--card-accent) 11%, var(--color-surface-sunken));
+}
+
+.place-hero-media .destination-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+.place-hero-media .destination-flag {
+  width: 60%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.place-hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: clamp(20px, 4vw, 40px);
+}
+
+.place-hero-text .detail-title {
+  margin: 0;
+  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+}
+
+.place-country-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.place-country-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.place-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.button.is-saved {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.button.is-saved:hover {
+  color: var(--color-on-primary);
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.photo-credit {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.photo-credit:hover {
+  color: var(--color-text-heading);
+}
+
+@media (max-width: 820px) {
+  .place-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .place-hero-media {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+}
+
 .detail-facts {
   margin-top: var(--space-6);
 }

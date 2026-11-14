@@ -1,53 +1,17 @@
 import { fetchJson } from "./http";
 
-const API_KEY = import.meta.env.VITE_RAPIDAPI_KEY;
-const BOOKING_HOST =
-  import.meta.env.VITE_RAPIDAPI_BOOKING_HOST || "booking-com15.p.rapidapi.com";
-
 const CURRENCY = "USD";
 
-// The plan behind this API allows very few requests per month, so place
-// lookups are cached for good and search results for a few hours.
-const PLACE_CACHE_PREFIX = "wanderly-booking-place:";
-const RESULT_CACHE_PREFIX = "wanderly-booking-result:";
-const RESULT_TTL_MS = 12 * 60 * 60 * 1000;
-
-function cacheGet(key, ttl) {
-  try {
-    const cached = JSON.parse(localStorage.getItem(key));
-
-    if (cached && (ttl == null || Date.now() - cached.savedAt < ttl)) {
-      return cached.value;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
-function cacheSet(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), value }));
-  } catch {
-    return;
-  }
-}
+// The server holds the RapidAPI key and caches every response.
+const ROUTES = {
+  "/api/v1/hotels/searchDestination": "/api/hotels/destinations",
+  "/api/v1/hotels/searchHotels": "/api/hotels/search",
+};
 
 async function bookingGet(path, params, signal) {
-  if (!API_KEY) {
-    throw new Error("RapidAPI key is missing.");
-  }
-
   const { response, data } = await fetchJson(
-    `https://${BOOKING_HOST}${path}?${new URLSearchParams(params)}`,
-    {
-      headers: {
-        "x-rapidapi-key": API_KEY,
-        "x-rapidapi-host": BOOKING_HOST,
-      },
-      signal,
-    },
+    `${ROUTES[path]}?${new URLSearchParams(params)}`,
+    { signal },
   );
 
   if (response.status === 429) {
@@ -70,11 +34,6 @@ async function bookingGet(path, params, signal) {
 /* ---------- Places ---------- */
 
 async function resolveHotelDestination(city, countryName, signal) {
-  const cacheKey = `${PLACE_CACHE_PREFIX}hotel:${city}|${countryName}`;
-  const cached = cacheGet(cacheKey);
-
-  if (cached) return cached;
-
   const results = await bookingGet(
     "/api/v1/hotels/searchDestination",
     { query: city },
@@ -92,15 +51,11 @@ async function resolveHotelDestination(city, countryName, signal) {
     throw new Error(`No hotel destination found for ${city}.`);
   }
 
-  const place = {
+  return {
     destId: match.dest_id,
     searchType: String(match.search_type).toUpperCase(),
     label: match.label || match.name,
   };
-
-  cacheSet(cacheKey, place);
-
-  return place;
 }
 
 /* ---------- Hotels ---------- */
@@ -161,23 +116,14 @@ export async function searchHotels(
     languagecode: "en-us",
   };
 
-  const cacheKey = `${RESULT_CACHE_PREFIX}hotels:${JSON.stringify(params)}`;
-  const cached = cacheGet(cacheKey, RESULT_TTL_MS);
-
-  if (cached) return cached;
-
   const data = await bookingGet("/api/v1/hotels/searchHotels", params, signal);
 
-  const result = {
+  return {
     destination: destination.label,
     hotels: (data?.hotels ?? []).map((item) =>
       normalizeHotel(item, { checkIn, checkOut, adults, city }),
     ),
   };
-
-  cacheSet(cacheKey, result);
-
-  return result;
 }
 
 export const BOOKING_CURRENCY = CURRENCY;

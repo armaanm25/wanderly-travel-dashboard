@@ -11,22 +11,21 @@ export function SkeletonBlock({ className = "", style }) {
 export function CountryCardSkeleton() {
     return (
         <div className="destination-card skeleton-card" aria-hidden="true">
-            <div className="destination-header">
+            <div className="destination-media">
                 <SkeletonBlock className="skeleton-flag" />
+            </div>
+
+            <div className="destination-body">
                 <div className="skeleton-stack">
                     <SkeletonBlock className="skeleton-title" />
                     <SkeletonBlock className="skeleton-text skeleton-short" />
                 </div>
-            </div>
 
-            <div className="destination-facts">
-                {Array.from({ length: 4 }, (_, index) => (
-                    <SkeletonBlock key={index} className="skeleton-fact" />
-                ))}
-            </div>
+                <div className="destination-facts">
+                    <SkeletonBlock className="skeleton-fact" />
+                    <SkeletonBlock className="skeleton-fact" />
+                </div>
 
-            <div className="destination-card-actions">
-                <SkeletonBlock className="skeleton-button" />
                 <SkeletonBlock className="skeleton-button" />
             </div>
         </div>

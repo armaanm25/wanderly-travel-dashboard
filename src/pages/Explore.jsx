@@ -1,223 +1,255 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
-import Pagination from "../components/Pagination";
-import CountryCard from "../components/CountryCard";
+import { fetchDestinations, fetchFilters } from "../api/wanderly";
+import DestinationCard from "../components/DestinationCard";
+import EmptyState from "../components/EmptyState";
+import ErrorBanner from "../components/ErrorBanner";
 import FilterBar from "../components/FilterBar";
 import LoadingState from "../components/LoadingState";
-import ErrorBanner from "../components/ErrorBanner";
-import EmptyState from "../components/EmptyState";
+import Pagination from "../components/Pagination";
 import { CountryGridSkeleton } from "../components/Skeleton";
+import {
+    BUDGETS,
+    MONTHS,
+    STYLE_LABELS,
+    currentMonth
+} from "../utils/destination";
 
 const PAGE_SIZE = 12;
+const FILTER_KEYS = ["region", "month", "style", "budget", "sort"];
 
-function normalizeSearch(value) {
-    return value
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim();
+function useDebouncedValue(value, delay) {
+    const [debounced, setDebounced] = useState(value);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setDebounced(value), delay);
+        return () => clearTimeout(timer);
+    }, [value, delay]);
+
+    return debounced;
 }
 
 function Explore({
     query = "",
     onClearSearch,
-    countries,
-    searchResults = null,
-    searching = false,
-    searchError = "",
-    loading,
-    error,
-    onRetry,
     shortlistIds,
     onToggleShortlist
 }) {
-    const [selectedRegion, setSelectedRegion] = useState("");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const searchText = useDebouncedValue(query.trim(), 300);
 
-    const regions = [
-        "Africa",
-        "Americas",
-        "Asia",
-        "Antarctic",
-        "Europe",
-        "Oceania"
-    ];
+    const filters = {
+        region: searchParams.get("region") ?? "",
+        month: searchParams.get("month") ?? "",
+        style: searchParams.get("style") ?? "",
+        budget: searchParams.get("budget") ?? "",
+        sort: searchParams.get("sort") ?? "popular"
+    };
+    const page = Number(searchParams.get("page")) || 1;
 
-    // Search runs on the API; fall back to local filtering if it fails.
-    const shown = useMemo(() => {
-        const searchText = normalizeSearch(query);
-        const searchWords = searchText.split(/\s+/).filter(Boolean);
-        const useApiResults = searchResults !== null;
+    const [options, setOptions] = useState(null);
+    const [retryCount, setRetryCount] = useState(0);
+    const [result, setResult] = useState({ key: "", data: null, error: "" });
 
-        return (useApiResults ? searchResults : countries).filter(
-            (country) => {
-                const matchesRegion =
-                    selectedRegion === "" ||
-                    country.region === selectedRegion;
+    // The server does the searching, filtering, sorting and paging.
+    const request = {
+        q: searchText,
+        ...filters,
+        forMonth: currentMonth(),
+        page,
+        pageSize: PAGE_SIZE
+    };
+    const requestKey = `${JSON.stringify(request)}#${retryCount}`;
+    const loading = result.key !== requestKey;
 
-                if (useApiResults) {
-                    return matchesRegion;
-                }
+    useEffect(() => {
+        const controller = new AbortController();
 
-                const searchableText = normalizeSearch(
-                    (country.searchTerms ?? []).join(" ")
-                );
+        fetchFilters(controller.signal)
+            .then(setOptions)
+            .catch(() => {
+                // The filter bar falls back to its built-in options.
+            });
 
-                const matchesSearch = searchWords.every((word) =>
-                    searchableText.includes(word)
-                );
+        return () => controller.abort();
+    }, []);
 
-                return matchesRegion && matchesSearch;
-            }
+    useEffect(() => {
+        const controller = new AbortController();
+        const params = JSON.parse(
+            requestKey.slice(0, requestKey.lastIndexOf("#"))
         );
-    }, [countries, searchResults, query, selectedRegion]);
 
-    const searchText = query.trim();
+        fetchDestinations(params, controller.signal)
+            .then((data) => setResult({ key: requestKey, data, error: "" }))
+            .catch((err) => {
+                if (err.name !== "AbortError") {
+                    setResult({ key: requestKey, data: null, error: err.message });
+                }
+            });
 
-    // Page resets to 1 whenever the search or region changes.
-    const filterKey = `${searchText}|${selectedRegion}`;
-    const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
-    const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-    const page = Math.min(
-        pageState.key === filterKey ? pageState.page : 1,
-        totalPages
-    );
-    const pageItems = shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+        return () => controller.abort();
+    }, [requestKey]);
+
+    function updateParams(changes) {
+        setSearchParams(
+            (current) => {
+                const next = new URLSearchParams(current);
+
+                Object.entries(changes).forEach(([key, value]) => {
+                    if (value === "" || value == null) next.delete(key);
+                    else next.set(key, String(value));
+                });
+
+                if (next.get("sort") === "popular") next.delete("sort");
+                if (next.get("page") === "1") next.delete("page");
+
+                return next;
+            },
+            { replace: true }
+        );
+    }
+
+    function handleFilterChange(key, value) {
+        updateParams({ [key]: value, page: "" });
+    }
+
+    function resetFilters() {
+        updateParams(
+            Object.fromEntries(
+                [...FILTER_KEYS, "page"].map((key) => [key, ""])
+            )
+        );
+    }
 
     function handlePageChange(nextPage) {
-        setPageState({ key: filterKey, page: nextPage });
+        updateParams({ page: nextPage });
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    const regionText = selectedRegion ? ` in ${selectedRegion}` : "";
+    const data = loading ? null : result.data;
+    const error = loading ? "" : result.error;
+    const items = data?.items ?? [];
+    const badgeMonth = Number(filters.month) || currentMonth();
+    const hasFilters = ["region", "month", "style", "budget"].some(
+        (key) => filters[key]
+    );
 
-    const noResultsMessage = searchText
-        ? `Nothing matches “${searchText}”${regionText}. Try a different country, capital, language or currency.`
-        : `There are no destinations listed${regionText}.`;
+    const summary = [
+        filters.style && `for ${STYLE_LABELS[filters.style]?.toLowerCase()}`,
+        filters.month && `great in ${MONTHS[Number(filters.month) - 1]}`,
+        filters.region && `in ${filters.region}`,
+        filters.budget &&
+            `on a ${BUDGETS[filters.budget]?.label.toLowerCase()} budget`
+    ]
+        .filter(Boolean)
+        .join(" ");
 
     return (
         <main>
-            <h1>Explore Destinations</h1>
+            <h1>Explore destinations</h1>
 
             <p>
-                Discover countries, weather, and destinations around the world.
+                Cities, islands and national parks around the world. Filter
+                by when you want to go, your travel style and your budget.
             </p>
 
             <FilterBar
-                regions={regions}
-                selectedRegion={selectedRegion}
-                onRegionChange={setSelectedRegion}
+                filters={filters}
+                options={options}
+                onChange={handleFilterChange}
+                onReset={resetFilters}
             />
 
-            {searchText && !loading && !error && !searching && (
-                <div className="search-status">
+            {data && (
+                <div className="search-status" aria-live="polite">
                     <span>
-                        {shown.length} result(s) for “{searchText}”
+                        {data.total} destination{data.total === 1 ? "" : "s"}
+                        {summary ? ` ${summary}` : ""}
+                        {searchText ? ` matching “${searchText}”` : ""}
                     </span>
 
-                    <button type="button" onClick={onClearSearch}>
-                        Clear search
-                    </button>
+                    {searchText && (
+                        <button type="button" onClick={onClearSearch}>
+                            Clear search
+                        </button>
+                    )}
                 </div>
-            )}
-
-            {searchText && !loading && !error && searchError && (
-                <ErrorBanner
-                    compact
-                    title="Search service unavailable"
-                    message={`Showing locally filtered results instead. ${searchError}`}
-                />
-            )}
-
-            {!loading && !error && searching && (
-                <LoadingState
-                    message={`Searching for “${searchText}”...`}
-                    variant="inline"
-                >
-                    <CountryGridSkeleton count={6} />
-                </LoadingState>
             )}
 
             {loading && (
                 <LoadingState
-                    message="Loading destinations..."
+                    message={
+                        searchText
+                            ? `Searching for “${searchText}”...`
+                            : "Loading destinations..."
+                    }
                     variant="inline"
                 >
                     <CountryGridSkeleton count={6} />
                 </LoadingState>
             )}
 
-            {!loading && error && (
+            {error && (
                 <ErrorBanner
                     title="Unable to load destinations"
-                    message={error}
-                    onRetry={onRetry}
+                    message={`${error} Make sure the Wanderly server is running (npm run dev).`}
+                    onRetry={() => setRetryCount((count) => count + 1)}
                 />
             )}
 
-            {!loading && !error && countries.length === 0 && (
+            {data && items.length === 0 && (
                 <EmptyState
-                    variant="location"
-                    title="No destinations available"
-                    message="The country service didn't return any destinations right now."
+                    variant="search"
+                    title="No destinations found"
+                    message={
+                        searchText
+                            ? `Nothing matches “${searchText}”${hasFilters ? " with these filters" : ""}. Try a city, island, country or a style like “beach”.`
+                            : "No destinations match these filters. Try widening your search."
+                    }
                 >
-                    <button
-                        type="button"
-                        className="destination-link"
-                        onClick={onRetry}
-                    >
-                        Refresh destinations
-                    </button>
+                    {searchText && (
+                        <button
+                            type="button"
+                            className="destination-link"
+                            onClick={onClearSearch}
+                        >
+                            Clear search
+                        </button>
+                    )}
+
+                    {hasFilters && (
+                        <button
+                            type="button"
+                            className="destination-link"
+                            onClick={resetFilters}
+                        >
+                            Clear filters
+                        </button>
+                    )}
                 </EmptyState>
             )}
 
-            {!loading &&
-                !error &&
-                countries.length > 0 &&
-                !searching &&
-                shown.length === 0 && (
-                    <EmptyState
-                        variant="search"
-                        title="No countries found"
-                        message={noResultsMessage}
-                    >
-                        {searchText && (
-                            <button
-                                type="button"
-                                className="destination-link"
-                                onClick={onClearSearch}
-                            >
-                                Clear search
-                            </button>
-                        )}
-
-                        {selectedRegion && (
-                            <button
-                                type="button"
-                                className="destination-link"
-                                onClick={() => setSelectedRegion("")}
-                            >
-                                Show all regions
-                            </button>
-                        )}
-                    </EmptyState>
-                )}
-
-            {!loading && !error && !searching && shown.length > 0 && (
+            {items.length > 0 && (
                 <>
                     <div className="country-grid">
-                        {pageItems.map((country) => (
-                            <CountryCard
-                                key={country.id}
-                                country={country}
-                                isShortlisted={shortlistIds.includes(country.id)}
+                        {items.map((destination) => (
+                            <DestinationCard
+                                key={destination.id}
+                                destination={destination}
+                                month={badgeMonth}
+                                isShortlisted={shortlistIds.includes(
+                                    destination.id
+                                )}
                                 onToggleShortlist={onToggleShortlist}
                             />
                         ))}
                     </div>
 
                     <Pagination
-                        page={page}
-                        totalPages={totalPages}
+                        page={data.page}
+                        totalPages={data.totalPages}
                         onPageChange={handlePageChange}
                     />
                 </>

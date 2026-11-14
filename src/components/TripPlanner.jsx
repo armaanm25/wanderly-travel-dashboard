@@ -135,7 +135,7 @@ function HotelCard({ hotel }) {
   );
 }
 
-function HotelsPanel({ country }) {
+function HotelsPanel({ place }) {
   const [checkIn, setCheckIn] = useState(() => daysFromNow(30));
   const [checkOut, setCheckOut] = useState(() => daysFromNow(34));
   const [adults, setAdults] = useState(2);
@@ -154,8 +154,8 @@ function HotelsPanel({ country }) {
     setFormError("");
     setVisible(PAGE_SIZE);
     startSearch({
-      city: country.capital,
-      countryName: country.name,
+      city: place.city,
+      countryName: place.countryName,
       checkIn,
       checkOut,
       adults,
@@ -209,7 +209,7 @@ function HotelsPanel({ country }) {
           className="destination-link trip-submit"
           disabled={search.status === "loading"}
         >
-          Search hotels in {country.capital}
+          Search hotels in {place.city}
         </button>
       </form>
 
@@ -300,7 +300,7 @@ function FlightCard({ offer, roundTrip }) {
   );
 }
 
-function FlightsPanel({ country }) {
+function FlightsPanel({ place }) {
   const [from, setFrom] = useState("");
   const [departDate, setDepartDate] = useState(() => daysFromNow(30));
   const [returnDate, setReturnDate] = useState(() => daysFromNow(34));
@@ -326,8 +326,8 @@ function FlightsPanel({ country }) {
     setVisible(PAGE_SIZE);
     startSearch({
       from: from.trim(),
-      destinationCity: country.capital,
-      countryName: country.name,
+      destinationCity: place.city,
+      countryName: place.countryName,
       departDate,
       returnDate,
       adults,
@@ -391,7 +391,7 @@ function FlightsPanel({ country }) {
           className="destination-link trip-submit"
           disabled={search.status === "loading"}
         >
-          Search flights to {country.capital}
+          Search flights to {place.city}
         </button>
       </form>
 
@@ -468,12 +468,12 @@ const TABS = [
   { id: "flights", label: "Flights" },
 ];
 
-// Render with key={country.id} so searches reset when the country changes.
-function TripPlanner({ country }) {
+// Render with key={place.city} so searches reset when the place changes.
+function TripPlanner({ place }) {
   const [activeTab, setActiveTab] = useState("hotels");
   const [flightsOpened, setFlightsOpened] = useState(false);
 
-  if (!country.capital || country.capital === "N/A") {
+  if (!place?.city) {
     return null;
   }
 
@@ -486,10 +486,10 @@ function TripPlanner({ country }) {
   }
 
   return (
-    <section className="trip-planner" aria-label={`Plan a trip to ${country.name}`}>
-      <h2>Plan your trip to {country.name}</h2>
+    <section className="trip-planner" aria-label={`Plan a trip to ${place.city}`}>
+      <h2>Plan your trip to {place.city}</h2>
       <p className="news-intro">
-        Search hotels and flights for {country.capital}. Searches only run
+        Search hotels and flights for {place.city}. Searches only run
         when you press the button.
       </p>
 
@@ -509,12 +509,12 @@ function TripPlanner({ country }) {
       </div>
 
       <div hidden={activeTab !== "hotels"}>
-        <HotelsPanel country={country} />
+        <HotelsPanel place={place} />
       </div>
 
       {flightsOpened && (
         <div hidden={activeTab !== "flights"}>
-          <FlightsPanel country={country} />
+          <FlightsPanel place={place} />
         </div>
       )}
     </section>

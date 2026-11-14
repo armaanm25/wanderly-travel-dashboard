@@ -205,7 +205,7 @@ function Navbar({ query, onQueryChange }) {
             {searchOpen && (
                 <div className="search-drawer" id="search-drawer">
                     <SearchBar
-                        placeholder="Search countries or destinations..."
+                        placeholder="Search a city, island, country or style..."
                         query={query}
                         onQueryChange={handleQueryChange}
                         onClear={() => onQueryChange("")}
