@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchCurrentWeather } from "../api/weather";
+import WeatherIcon from "../components/WeatherIcon";
 import LoadingState from "../components/LoadingState";
 import { getSourceNote } from "../utils/weatherSource";
 import EmptyState from "../components/EmptyState";
@@ -11,15 +12,15 @@ function getWeatherStyle(condition) {
   const normalized = condition?.toLowerCase() || "";
 
   if (normalized.includes("thunder")) {
-    return { emoji: "⛈️", tone: "thunderstorm" };
+    return { icon: "thunderstorm", tone: "thunderstorm" };
   }
 
   if (normalized.includes("drizzle") || normalized.includes("rain")) {
-    return { emoji: "🌧️", tone: "rain" };
+    return { icon: "rain", tone: "rain" };
   }
 
   if (normalized.includes("snow")) {
-    return { emoji: "❄️", tone: "snow" };
+    return { icon: "snow", tone: "snow" };
   }
 
   if (
@@ -27,18 +28,18 @@ function getWeatherStyle(condition) {
     normalized.includes("fog") ||
     normalized.includes("haze")
   ) {
-    return { emoji: "🌫️", tone: "mist" };
+    return { icon: "mist", tone: "mist" };
   }
 
   if (normalized.includes("clear")) {
-    return { emoji: "☀️", tone: "clear" };
+    return { icon: "clear", tone: "clear" };
   }
 
   if (normalized.includes("cloud")) {
-    return { emoji: "⛅", tone: "clouds" };
+    return { icon: "clouds", tone: "clouds" };
   }
 
-  return { emoji: "🌤️", tone: "default" };
+  return { icon: "partly", tone: "default" };
 }
 
 function Compare({ countries }) {
@@ -204,7 +205,7 @@ function Compare({ countries }) {
                   <div
                     className={`comparison-weather-icon weather-tone-${weatherStyle.tone}`}
                   >
-                    {weatherStyle.emoji}
+                    <WeatherIcon name={weatherStyle.icon} size={26} />
                   </div>
 
                   <div>
@@ -266,7 +267,7 @@ function Compare({ countries }) {
             role="img"
             aria-label={`Flag unavailable for ${country.name}`}
           >
-            {country.flag || "🌍"}
+            {country.flag || <WeatherIcon name="globe" size={22} />}
           </span>
 
           <h2>{country.name}</h2>

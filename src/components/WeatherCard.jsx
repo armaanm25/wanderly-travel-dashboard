@@ -1,3 +1,4 @@
+import WeatherIcon from "./WeatherIcon";
 import { getSourceNote } from "../utils/weatherSource";
 
 function getWeatherCategory(weather) {
@@ -32,17 +33,6 @@ function getWeatherCategory(weather) {
     return "default";
 }
 
-const weatherSymbols = {
-    clear: "☀️",
-    clouds: "☁️",
-    rain: "🌧️",
-    drizzle: "🌦️",
-    thunderstorm: "⛈️",
-    snow: "❄️",
-    mist: "🌫️",
-    default: "🌍"
-};
-
 function WeatherCard({
     temperature,
     weather,
@@ -58,7 +48,7 @@ function WeatherCard({
             aria-label={`Current weather in ${capital}`}
         >
             <span className="weather-icon" aria-hidden="true">
-                {weatherSymbols[category]}
+                <WeatherIcon name={category === "default" ? "partly" : category} size={44} />
             </span>
 
             <span className="weather-temp">

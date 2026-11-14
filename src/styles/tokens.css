@@ -1,0 +1,148 @@
+/* =========================================================
+   Wanderly design tokens
+   Direction: Warm Modern (clean). Product-leaning.
+   Colors are OKLCH, neutrals tinted toward warm hue ~60-85.
+   Every text/background pair is checked for WCAG AA or better.
+   ========================================================= */
+
+:root {
+  /* Type */
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Young Serif", Georgia, "Times New Roman", serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.875rem;
+  --text-h1: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+  --text-display: clamp(2.6rem, 1.6rem + 4vw, 4.25rem);
+
+  /* Space (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+
+  /* Surfaces */
+  --color-bg: oklch(0.962 0.014 82);
+  --color-surface: oklch(0.984 0.009 84);
+  --color-surface-sunken: oklch(0.935 0.018 80);
+
+  /* Text */
+  --color-text-heading: oklch(0.2 0.02 55);
+  --color-text: oklch(0.28 0.02 60);
+  --color-text-muted: oklch(0.48 0.025 65);
+  --color-placeholder: oklch(0.56 0.025 65);
+
+  /* Lines */
+  --color-border: oklch(0.88 0.02 78);
+  --color-border-strong: oklch(0.74 0.03 72);
+
+  /* Brand: clay */
+  --color-primary: oklch(0.52 0.15 40);
+  --color-primary-hover: oklch(0.46 0.14 38);
+  --color-primary-text: oklch(0.48 0.14 38);
+  --color-primary-soft: oklch(0.52 0.15 40 / 0.1);
+  --color-on-primary: oklch(0.985 0.008 85);
+
+  /* Semantic */
+  --color-positive: oklch(0.45 0.08 150);
+  --color-danger: oklch(0.5 0.16 25);
+  --color-danger-bg: oklch(0.96 0.025 25);
+  --color-danger-border: oklch(0.84 0.07 25);
+
+  /* Region coding (text-safe on surface) */
+  --region-africa: oklch(0.5 0.11 65);
+  --region-americas: oklch(0.47 0.09 150);
+  --region-asia: oklch(0.5 0.16 15);
+  --region-europe: oklch(0.48 0.1 255);
+  --region-oceania: oklch(0.49 0.08 200);
+  --region-antarctic: oklch(0.48 0.04 235);
+
+  /* Weather tones (tinted fills, never gradients) */
+  --wx-clear: oklch(0.78 0.14 82);
+  --wx-clouds: oklch(0.66 0.04 240);
+  --wx-rain: oklch(0.6 0.09 240);
+  --wx-thunderstorm: oklch(0.52 0.08 275);
+  --wx-snow: oklch(0.8 0.05 225);
+  --wx-mist: oklch(0.7 0.02 205);
+  --wx-default: oklch(0.7 0.1 50);
+
+  /* Skeleton */
+  --skeleton-base: oklch(0.915 0.02 80);
+  --skeleton-shine: oklch(0.955 0.016 82);
+
+  /* Elevation (warm-tinted, never pure black) */
+  --shadow-sm: 0 1px 2px oklch(0.3 0.04 55 / 0.07);
+  --shadow-md: 0 8px 24px -8px oklch(0.3 0.05 55 / 0.18);
+  --shadow-lg: 0 18px 40px -12px oklch(0.3 0.05 55 / 0.25);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --color-bg: oklch(0.2 0.012 60);
+  --color-surface: oklch(0.245 0.014 60);
+  --color-surface-sunken: oklch(0.17 0.012 60);
+
+  --color-text-heading: oklch(0.95 0.01 85);
+  --color-text: oklch(0.88 0.015 80);
+  --color-text-muted: oklch(0.7 0.02 70);
+  --color-placeholder: oklch(0.62 0.02 70);
+
+  --color-border: oklch(0.34 0.015 60);
+  --color-border-strong: oklch(0.46 0.02 62);
+
+  --color-primary: oklch(0.74 0.13 48);
+  --color-primary-hover: oklch(0.8 0.12 50);
+  --color-primary-text: oklch(0.78 0.12 50);
+  --color-primary-soft: oklch(0.74 0.13 48 / 0.14);
+  --color-on-primary: oklch(0.2 0.02 50);
+
+  --color-positive: oklch(0.78 0.1 150);
+  --color-danger: oklch(0.75 0.13 25);
+  --color-danger-bg: oklch(0.28 0.04 25);
+  --color-danger-border: oklch(0.45 0.09 25);
+
+  --region-africa: oklch(0.78 0.12 70);
+  --region-americas: oklch(0.78 0.1 150);
+  --region-asia: oklch(0.76 0.13 15);
+  --region-europe: oklch(0.78 0.09 255);
+  --region-oceania: oklch(0.78 0.08 200);
+  --region-antarctic: oklch(0.78 0.04 235);
+
+  --wx-clear: oklch(0.8 0.13 85);
+  --wx-clouds: oklch(0.72 0.04 240);
+  --wx-rain: oklch(0.72 0.09 240);
+  --wx-thunderstorm: oklch(0.72 0.09 280);
+  --wx-snow: oklch(0.84 0.05 225);
+  --wx-mist: oklch(0.74 0.02 205);
+  --wx-default: oklch(0.76 0.11 50);
+
+  --skeleton-base: oklch(0.27 0.014 60);
+  --skeleton-shine: oklch(0.33 0.016 60);
+
+  --shadow-sm: 0 1px 2px oklch(0.05 0.01 60 / 0.5);
+  --shadow-md: 0 8px 24px -8px oklch(0.05 0.01 60 / 0.6);
+  --shadow-lg: 0 18px 40px -12px oklch(0.05 0.01 60 / 0.7);
+
+  color-scheme: dark;
+}

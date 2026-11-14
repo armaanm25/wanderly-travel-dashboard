@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import WeatherIcon from "./WeatherIcon";
+
 const compactNumber = new Intl.NumberFormat("en", {
     notation: "compact",
     maximumFractionDigits: 1
@@ -47,7 +49,7 @@ function CountryCard({
                     role="img"
                     aria-label={`Flag unavailable for ${country.name}`}
                 >
-                    {country.flag || "🌍"}
+                    {country.flag || <WeatherIcon name="globe" size={22} />}
                 </span>
 
                 <div>

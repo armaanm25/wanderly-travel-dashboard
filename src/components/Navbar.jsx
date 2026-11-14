@@ -6,6 +6,7 @@ import {
     useNavigate
 } from "react-router-dom";
 
+import BrandMark from "./BrandMark";
 import SearchBar from "./SearchBar";
 import useTheme from "../hooks/useTheme";
 
@@ -42,7 +43,7 @@ function Navbar({ query, onQueryChange }) {
         <header className="site-header" onKeyDown={handleKeyDown}>
             <nav className="navbar">
                 <Link to="/" className="nav-brand" onClick={closeMenu}>
-                    <span className="nav-logo" aria-hidden="true">W</span>
+                    <BrandMark size={30} className="nav-logo" />
                     <span className="nav-brand-text">Wanderly</span>
                 </Link>
 

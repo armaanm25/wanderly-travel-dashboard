@@ -6,6 +6,7 @@ import { fetchCurrentWeather } from "../api/weather";
 import CountryNews from "../components/CountryNews";
 import TripPlanner from "../components/TripPlanner";
 import WeatherCard from "../components/WeatherCard";
+import WeatherIcon from "../components/WeatherIcon";
 import LoadingState from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner";
 import EmptyState from "../components/EmptyState";
@@ -153,7 +154,7 @@ function CountryDetails({ countries = [], loading, error, onRetry }) {
           />
         ) : (
           <span className="detail-flag" role="img">
-            {country.flag || "🌍"}
+            {country.flag || <WeatherIcon name="globe" size={40} />}
           </span>
         )}
       </header>

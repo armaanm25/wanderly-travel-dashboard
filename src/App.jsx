@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
 
 import Explore from "./pages/Explore";
 import CountryDetails from "./pages/CountryDetails";
@@ -159,6 +160,8 @@ function App() {
             element={<Compare countries={shortlistedCountries} />}
           />
         </Routes>
+
+        <Footer />
       </div>
     </BrowserRouter>
   );
