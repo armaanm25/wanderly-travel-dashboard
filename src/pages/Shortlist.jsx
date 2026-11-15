@@ -4,8 +4,10 @@ import { Link } from "react-router-dom";
 
 import { fetchDestinations } from "../api/wanderly";
 import DestinationCard from "../components/DestinationCard";
+import ViewToggle from "../components/ViewToggle";
 import EmptyState from "../components/EmptyState";
 import useShortlist from "../hooks/useShortlist";
+import useViewMode from "../hooks/useViewMode";
 
 function Shortlist() {
   const {
@@ -14,6 +16,7 @@ function Shortlist() {
     toggleShortlist,
     refreshShortlist,
   } = useShortlist();
+  const { state: viewState } = useViewMode();
 
   const idsKey = shortlistIds.join(",");
 
@@ -58,19 +61,26 @@ function Shortlist() {
               {destinations.length === 1 ? "" : "s"} saved
             </p>
 
-            {destinations.length >= 2 && (
-              <Link to="/compare" className="destination-link">
-                Compare destinations
-              </Link>
-            )}
+            <div className="shortlist-heading-actions">
+              <ViewToggle />
+
+              {destinations.length >= 2 && (
+                <Link to="/compare" className="destination-link">
+                  Compare destinations
+                </Link>
+              )}
+            </div>
           </div>
 
-          <div className="country-grid">
+          <div
+            className={`country-grid ${viewState.mode === "list" ? "is-list" : ""}`}
+          >
             {destinations.map((destination) => (
               <DestinationCard
                 key={destination.id}
                 destination={destination}
                 isShortlisted
+                view={viewState.mode}
                 onToggleShortlist={toggleShortlist}
               />
             ))}

@@ -18,14 +18,17 @@ function normalizeItem(item) {
   };
 }
 
-export async function fetchGoogleNews(keyword, signal) {
+// `qualifier` (for example the country) narrows an ambiguous place name.
+export async function fetchGoogleNews(keyword, signal, qualifier = "") {
   if (!keyword) {
     throw new Error("No location to search news for.");
   }
 
   // The server adds "tourism travel" to the search and caches the result.
   const { response, data } = await fetchJson(
-    `/api/news/google?${new URLSearchParams({ keyword })}`,
+    `/api/news/google?${new URLSearchParams({
+      keyword: qualifier ? `${keyword} ${qualifier}` : keyword,
+    })}`,
     { signal },
   );
 

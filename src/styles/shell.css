@@ -216,12 +216,39 @@ main > p {
 
 .filter-bar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  flex: 1 1 520px;
+  grid-template-columns: repeat(5, minmax(110px, 1fr));
   align-items: end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Search box, filters and layout switch sit together in one row */
+.explore-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-3);
   margin-bottom: var(--space-5);
   padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--color-border);
+}
+
+.explore-search {
+  flex: 1 1 260px;
+}
+
+.explore-search .search-bar {
+  flex-direction: row;
+}
+
+.explore-search .search-bar .button {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.filter-bar .filter-reset {
+  grid-column: 1 / -1;
 }
 
 .filter-field {
@@ -369,6 +396,10 @@ main > p {
 
   .filter-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .explore-search .search-bar {
+    flex-direction: row;
   }
 }
 

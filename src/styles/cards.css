@@ -299,6 +299,203 @@
   transform: translateX(3px);
 }
 
+/* ---------- Card view: soft, rounded tile with an inset photo ---------- */
+
+.destination-card {
+  padding: 10px;
+  background: var(--color-surface);
+  border-radius: 26px;
+  box-shadow: var(--shadow-md);
+}
+
+.destination-card .destination-media {
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+}
+
+.destination-card:not(.is-list) .destination-body {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-2);
+}
+
+.destination-card:not(.is-list) .destination-title {
+  min-width: 0;
+}
+
+.destination-card:not(.is-list) .destination-title h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-lg);
+}
+
+/* Round arrow that opens the destination */
+.destination-go {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: 50%;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.destination-go:hover {
+  background: var(--color-primary-hover);
+  transform: translateX(2px);
+}
+
+.destination-go:focus-visible {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 3px;
+}
+
+/* ---------- List view: compact horizontal rows ---------- */
+
+.country-grid.is-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.destination-card.is-list {
+  flex-direction: row;
+  min-height: 150px;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.destination-card.is-list .destination-media {
+  flex: 0 0 42%;
+  aspect-ratio: auto;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  border-radius: 0;
+}
+
+.destination-card.is-list .destination-body {
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.destination-card.is-list .destination-title h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-lg);
+}
+
+.destination-list-top,
+.destination-list-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.destination-list-bottom .destination-go {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+}
+
+.destination-card.is-list .destination-region {
+  position: static;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+/* In list view the save button sits in the row, not over the photo */
+.destination-card.is-list .shortlist-toggle {
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.destination-card.is-list .shortlist-toggle.is-shortlisted {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.destination-month {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.destination-month.is-season {
+  color: var(--color-positive);
+}
+
+/* ---------- Card / list switch ---------- */
+
+.shortlist-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.view-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.view-toggle button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 38px;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.view-toggle button:hover {
+  color: var(--color-text-heading);
+}
+
+.view-toggle button.is-active {
+  color: var(--color-primary-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.view-toggle button:focus-visible {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 2px;
+}
+
 /* ---------- Sections of cards on detail pages ---------- */
 
 .related-section {
@@ -607,6 +804,10 @@
   .country-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .country-grid.is-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 820px) {
@@ -652,6 +853,10 @@
 @media (max-width: 480px) {
   .destination-body {
     padding: var(--space-4);
+  }
+
+  .destination-card.is-list .destination-media {
+    flex-basis: 36%;
   }
 
   .comparison-facts > div {

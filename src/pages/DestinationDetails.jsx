@@ -237,7 +237,11 @@ function DestinationDetails() {
 
       <TripPlanner
         key={`trip-${destination.id}`}
-        place={{ city: destination.name, countryName: country.name }}
+        place={{
+          city: destination.name,
+          countryName: country.name,
+          airport: destination.airport,
+        }}
       />
 
       {related.length > 0 && (
@@ -262,7 +266,10 @@ function DestinationDetails() {
         </section>
       )}
 
-      <CountryNews key={country.name} keyword={country.name} />
+      <CountryNews
+        key={destination.id}
+        place={{ city: destination.name, country: country.name }}
+      />
     </main>
   );
 }

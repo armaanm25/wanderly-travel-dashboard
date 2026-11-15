@@ -22,7 +22,11 @@ function App() {
           <Route
             path="/"
             element={
-              <Explore query={query} onClearSearch={() => setQuery("")} />
+              <Explore
+                query={query}
+                onQueryChange={setQuery}
+                onClearSearch={() => setQuery("")}
+              />
             }
           />
 

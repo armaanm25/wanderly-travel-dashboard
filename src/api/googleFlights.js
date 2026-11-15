@@ -29,12 +29,19 @@ async function flightsGet(path, params, signal) {
     );
   }
 
-  return data.data;
+  // `backup` is true when the server had to use the backup provider.
+  return { payload: data.data, backup: data.provider === "backup" };
 }
 
 // Turns "New York" into { codes: ["JFK", "LGA", "EWR"], name: "New York" }.
-async function resolvePlace(query, countryName, signal) {
-  const groups = await flightsGet("/api/v1/searchAirport", { query }, signal);
+// `airportHint` is the code of a nearby airport, for cities without their own.
+async function resolvePlace(query, countryName, signal, airportHint = "") {
+  const params = airportHint ? { query, hint: airportHint } : { query };
+  const { payload: groups, backup } = await flightsGet(
+    "/api/v1/searchAirport",
+    params,
+    signal,
+  );
 
   const group =
     (countryName &&
@@ -50,10 +57,7 @@ async function resolvePlace(query, countryName, signal) {
     throw new Error(`No airport found for “${query}”.`);
   }
 
-  const place = { codes, name: group.title };
-
-
-  return place;
+  return { codes, name: group.title, backup };
 }
 
 function normalizeOffer(itinerary, index) {
@@ -77,11 +81,16 @@ function normalizeOffer(itinerary, index) {
 }
 
 export async function searchFlights(
-  { from, destinationCity, countryName, departDate, returnDate, adults },
+  { from, destinationCity, countryName, airportHint, departDate, returnDate, adults },
   signal,
 ) {
   const origin = await resolvePlace(from, undefined, signal);
-  const destination = await resolvePlace(destinationCity, countryName, signal);
+  const destination = await resolvePlace(
+    destinationCity,
+    countryName,
+    signal,
+    airportHint,
+  );
 
   const params = {
     departure_id: origin.codes.join(","),
@@ -99,7 +108,11 @@ export async function searchFlights(
     params.return_date = returnDate;
   }
 
-  const data = await flightsGet("/api/v1/searchFlights", params, signal);
+  const { payload: data, backup } = await flightsGet(
+    "/api/v1/searchFlights",
+    params,
+    signal,
+  );
 
   const itineraries = [
     ...(data?.itineraries?.topFlights ?? []),
@@ -118,13 +131,13 @@ export async function searchFlights(
     origin: origin.name,
     destination: destination.name,
     roundTrip: Boolean(returnDate),
+    usedBackup: backup || origin.backup || destination.backup,
     googleFlightsUrl,
     offers: itineraries
       .filter((itinerary) => itinerary.price && itinerary.flights?.length)
       .map(normalizeOffer)
       .sort((a, b) => a.price - b.price),
   };
-
 
   return result;
 }

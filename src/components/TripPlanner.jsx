@@ -369,6 +369,7 @@ function FlightsPanel({ place }) {
     startSearch({
       from: from.trim(),
       destinationCity: place.city,
+      airportHint: place.airport,
       countryName: place.countryName,
       departDate,
       returnDate,
@@ -485,6 +486,13 @@ function FlightsPanel({ place }) {
 
       {offers.length > 0 && (
         <>
+          {search.data.usedBackup && (
+            <p className="trip-backup-note" role="status">
+              Google Flights did not respond, so these results come from our
+              backup provider (Booking.com).
+            </p>
+          )}
+
           <p className="trip-summary">
             {offers.length} outbound flights from {search.data.origin} to{" "}
             {search.data.destination}, cheapest first. Economy,{" "}

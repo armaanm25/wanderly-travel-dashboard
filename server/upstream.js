@@ -41,6 +41,11 @@ export const hosts = {
   get flights() {
     return env("RAPIDAPI_GOOGLE_FLIGHTS_HOST", "google-flights2.p.rapidapi.com");
   },
+  // Backup for flights: a Booking.com API that serves /api/v1/flights/*.
+  // Defaults to the Booking.com host the hotel search already uses.
+  get flightsFallback() {
+    return env("RAPIDAPI_FLIGHTS_FALLBACK_HOST") || this.booking;
+  },
 };
 
 export class UpstreamError extends Error {

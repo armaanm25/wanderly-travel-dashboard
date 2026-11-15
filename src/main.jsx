@@ -4,12 +4,15 @@ import './index.css'
 import App from './App.jsx'
 import ThemeProvider from './context/ThemeProvider.jsx'
 import { ShortlistProvider } from "./context/ShortlistProvider";
+import ViewModeProvider from "./context/ViewModeProvider.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ThemeProvider>
       <ShortlistProvider>
-        <App />
+        <ViewModeProvider>
+          <App />
+        </ViewModeProvider>
       </ShortlistProvider>
     </ThemeProvider>
   </StrictMode>,

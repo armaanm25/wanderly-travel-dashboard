@@ -7,14 +7,38 @@ import {
   getSavedTheme,
 } from "./theme";
 
+// Long enough for the slowest staggered element in theme-transition.css.
+const SWITCH_MS = 1600;
+
 function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(getInitialTheme);
+  // Counts user-made switches. It only exists to start the timed
+  // "theme-switching" class, which staggers the colour change down the page.
+  const [switchCount, setSwitchCount] = useState(0);
 
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
   }, [theme]);
+
+  useEffect(() => {
+    if (switchCount === 0) return undefined;
+
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+
+    // Remove the class once the sequence has played, so hover and other
+    // transitions go back to normal. The cleanup stops a stale timer.
+    const timer = setTimeout(() => {
+      root.classList.remove("theme-switching");
+    }, SWITCH_MS);
+
+    return () => {
+      clearTimeout(timer);
+      root.classList.remove("theme-switching");
+    };
+  }, [switchCount]);
 
   useEffect(() => {
     if (!window.matchMedia) return undefined;
@@ -46,6 +70,7 @@ function ThemeProvider({ children }) {
   }, []);
 
   const setTheme = useCallback((nextTheme) => {
+    setSwitchCount((count) => count + 1);
     setThemeState(nextTheme);
 
     try {

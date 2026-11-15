@@ -371,16 +371,169 @@ function sendUpstream(res, result, fallbackMessage) {
 
 const rapidOk = (data) => data && data.status !== false;
 
-// Airport lookups rarely change, so they are cached for 30 days.
-api.get("/flights/airports", async (req, res, next) => {
+/* ---------- Flights: Google Flights first, Booking.com as the backup ---------- */
+
+const isGood = (result) => result.status === 200 && rapidOk(result.data);
+
+// Runs the primary provider; if it errors, times out or is rate-limited, runs
+// the backup. The backup answers in the same shape the browser already reads.
+// If both fail, the primary's error is what the user sees.
+async function withBackup(primary, backup) {
+  let first;
+  let firstError;
+
   try {
-    const result = await rapidGet({
-      host: hosts.flights,
-      path: "/api/v1/searchAirport",
-      params: pick(req.query, ["query"]),
+    first = await primary();
+    if (isGood(first)) return first;
+  } catch (err) {
+    firstError = err;
+  }
+
+  try {
+    const second = await backup();
+    if (isGood(second)) return second;
+  } catch {
+    // Fall through to the primary's failure below.
+  }
+
+  if (firstError) throw firstError;
+  return first;
+}
+
+// Booking.com airport hits -> the groups the browser expects:
+// [{ title: "Tokyo, Japan", list: [{ id, type: "airport" }] }]
+function toAirportGroups(items) {
+  const groups = new Map();
+
+  (Array.isArray(items) ? items : [])
+    .filter((item) => item.type === "AIRPORT")
+    .forEach((item) => {
+      const title = [item.cityName || item.name, item.countryName]
+        .filter(Boolean)
+        .join(", ");
+      // Group by country code: Booking.com spells some country names two ways.
+      const key = `${item.cityName || item.name}|${item.country}`;
+
+      if (!groups.has(key)) groups.set(key, { title, list: [] });
+      groups.get(key).list.push({ id: item.id, type: "airport" });
+    });
+
+  return [...groups.values()];
+}
+
+async function backupAirports(query, hint) {
+  const lookup = (text) =>
+    rapidGet({
+      host: hosts.flightsFallback,
+      path: "/api/v1/flights/searchDestination",
+      params: { query: text },
       ttlMs: 30 * DAY,
       isOk: rapidOk,
     });
+
+  let result = await lookup(query);
+  let groups = isGood(result) ? toAirportGroups(result.data.data) : [];
+
+  // A city without its own airport (for example Kyoto) is found by the code
+  // of the airport that serves it.
+  if (groups.length === 0 && hint) {
+    result = await lookup(hint);
+    groups = isGood(result) ? toAirportGroups(result.data.data) : [];
+  }
+
+  if (!isGood(result)) return result;
+
+  return {
+    status: 200,
+    data: { status: true, provider: "backup", data: groups },
+  };
+}
+
+// Booking.com ids look like "HND.AIRPORT"; Google Flights ids are plain codes.
+const toBookingId = (code) => (code.includes(".") ? code : `${code}.AIRPORT`);
+
+const moneyToNumber = (money) =>
+  money ? Math.round(Number(money.units) + Number(money.nanos) / 1e9) : null;
+
+// One Booking.com offer -> the Google Flights itinerary shape. Only the
+// outbound journey is listed, as with the primary provider.
+function toItinerary(offer) {
+  const outbound = offer.segments?.[0];
+  const legs = outbound?.legs ?? [];
+  const toTime = (value) => String(value).replace("T", " ");
+
+  return {
+    booking_token: offer.token,
+    price: moneyToNumber(offer.priceBreakdown?.total),
+    duration: { raw: Math.round((outbound?.totalTime ?? 0) / 60) },
+    stops: Math.max(0, legs.length - 1),
+    flights: legs.map((leg) => ({
+      departure_airport: {
+        airport_code: leg.departureAirport?.code,
+        time: toTime(leg.departureTime),
+      },
+      arrival_airport: {
+        airport_code: leg.arrivalAirport?.code,
+        time: toTime(leg.arrivalTime),
+      },
+      airline: leg.carriersData?.[0]?.name,
+      airline_logo: leg.carriersData?.[0]?.logo,
+    })),
+  };
+}
+
+async function backupFlights(query) {
+  const firstCode = (list) => String(list ?? "").split(",")[0];
+
+  const params = {
+    fromId: toBookingId(firstCode(query.departure_id)),
+    toId: toBookingId(firstCode(query.arrival_id)),
+    departDate: query.outbound_date,
+    adults: query.adults || "1",
+    cabinClass: query.travel_class || "ECONOMY",
+    currency_code: query.currency || "USD",
+    sort: "CHEAPEST",
+    pageNo: "1",
+  };
+
+  if (query.return_date) params.returnDate = query.return_date;
+
+  const result = await rapidGet({
+    host: hosts.flightsFallback,
+    path: "/api/v1/flights/searchFlights",
+    params,
+    ttlMs: 12 * HOUR,
+    isOk: rapidOk,
+  });
+
+  if (!isGood(result)) return result;
+
+  const offers = result.data.data?.flightOffers ?? [];
+
+  return {
+    status: 200,
+    data: {
+      status: true,
+      provider: "backup",
+      data: { itineraries: { topFlights: offers.map(toItinerary), otherFlights: [] } },
+    },
+  };
+}
+
+// Airport lookups rarely change, so they are cached for 30 days.
+api.get("/flights/airports", async (req, res, next) => {
+  try {
+    const result = await withBackup(
+      () =>
+        rapidGet({
+          host: hosts.flights,
+          path: "/api/v1/searchAirport",
+          params: pick(req.query, ["query"]),
+          ttlMs: 30 * DAY,
+          isOk: rapidOk,
+        }),
+      () => backupAirports(String(req.query.query ?? ""), req.query.hint),
+    );
     sendUpstream(res, result, "Airport search is unavailable.");
   } catch (err) {
     next(err);
@@ -389,24 +542,28 @@ api.get("/flights/airports", async (req, res, next) => {
 
 api.get("/flights/search", async (req, res, next) => {
   try {
-    const result = await rapidGet({
-      host: hosts.flights,
-      path: "/api/v1/searchFlights",
-      params: pick(req.query, [
-        "departure_id",
-        "arrival_id",
-        "outbound_date",
-        "return_date",
-        "travel_class",
-        "adults",
-        "show_hidden",
-        "currency",
-        "language_code",
-        "country_code",
-      ]),
-      ttlMs: 12 * HOUR,
-      isOk: rapidOk,
-    });
+    const result = await withBackup(
+      () =>
+        rapidGet({
+          host: hosts.flights,
+          path: "/api/v1/searchFlights",
+          params: pick(req.query, [
+            "departure_id",
+            "arrival_id",
+            "outbound_date",
+            "return_date",
+            "travel_class",
+            "adults",
+            "show_hidden",
+            "currency",
+            "language_code",
+            "country_code",
+          ]),
+          ttlMs: 12 * HOUR,
+          isOk: rapidOk,
+        }),
+      () => backupFlights(req.query),
+    );
     sendUpstream(res, result, "Flight search is unavailable.");
   } catch (err) {
     next(err);

@@ -8,8 +8,11 @@ import ErrorBanner from "../components/ErrorBanner";
 import FilterBar from "../components/FilterBar";
 import LoadingState from "../components/LoadingState";
 import Pagination from "../components/Pagination";
+import SearchBar from "../components/SearchBar";
 import { CountryGridSkeleton } from "../components/Skeleton";
+import ViewToggle from "../components/ViewToggle";
 import useShortlist from "../hooks/useShortlist";
+import useViewMode from "../hooks/useViewMode";
 import {
   BUDGETS,
   MONTHS,
@@ -31,8 +34,9 @@ function useDebouncedValue(value, delay) {
   return debounced;
 }
 
-function Explore({ query = "", onClearSearch }) {
+function Explore({ query = "", onQueryChange, onClearSearch }) {
   const { shortlistIds, toggleShortlist } = useShortlist();
+  const { state: viewState } = useViewMode();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchText = useDebouncedValue(query.trim(), 300);
 
@@ -148,12 +152,26 @@ function Explore({ query = "", onClearSearch }) {
         want to go, your travel style and your budget.
       </p>
 
-      <FilterBar
-        filters={filters}
-        options={options}
-        onChange={handleFilterChange}
-        onReset={resetFilters}
-      />
+      <div className="explore-toolbar">
+        <div className="filter-field explore-search">
+          <span>Search</span>
+          <SearchBar
+            placeholder="City, island, country or style..."
+            query={query}
+            onQueryChange={onQueryChange}
+            onClear={onClearSearch}
+          />
+        </div>
+
+        <FilterBar
+          filters={filters}
+          options={options}
+          onChange={handleFilterChange}
+          onReset={resetFilters}
+        />
+
+        <ViewToggle />
+      </div>
 
       {data && (
         <div className="search-status" aria-live="polite">
@@ -226,12 +244,15 @@ function Explore({ query = "", onClearSearch }) {
 
       {items.length > 0 && (
         <>
-          <div className="country-grid">
+          <div
+            className={`country-grid ${viewState.mode === "list" ? "is-list" : ""}`}
+          >
             {items.map((destination) => (
               <DestinationCard
                 key={destination.id}
                 destination={destination}
                 month={badgeMonth}
+                view={viewState.mode}
                 isShortlisted={shortlistIds.includes(destination.id)}
                 onToggleShortlist={toggleShortlist}
               />

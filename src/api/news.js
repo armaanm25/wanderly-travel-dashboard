@@ -95,7 +95,13 @@ async function fetchNewsPage(keyword, page, signal) {
   };
 }
 
-export async function fetchTourismNews(keyword, startPage, signal) {
+// `keep` is an optional extra test, used to keep only stories about one city.
+export async function fetchTourismNews(
+  keyword,
+  startPage,
+  signal,
+  keep = () => true,
+) {
   const articles = [];
   let page = startPage;
   let totalPages = 0;
@@ -104,7 +110,7 @@ export async function fetchTourismNews(keyword, startPage, signal) {
     const result = await fetchNewsPage(keyword, page, signal);
 
     totalPages = result.totalPages;
-    articles.push(...result.articles.filter(isTourismRelated));
+    articles.push(...result.articles.filter(isTourismRelated).filter(keep));
 
     if (articles.length >= TARGET_MATCHES || page >= totalPages) break;
 

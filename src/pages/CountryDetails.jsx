@@ -196,7 +196,7 @@ function CountryDetails() {
         />
       )}
 
-      <CountryNews key={country.id} keyword={country.name} />
+      <CountryNews key={country.id} place={{ country: country.name }} />
     </main>
   );
 }

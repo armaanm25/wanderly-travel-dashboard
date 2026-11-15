@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import WeatherIcon from "./WeatherIcon";
 import {
     BUDGETS,
-    STYLE_LABELS,
     formatMonths,
     isInSeason
 } from "../utils/destination";
@@ -81,15 +80,111 @@ export function DestinationMedia({ destination, className = "" }) {
     );
 }
 
+// Card view is a rounded tile with an inset photo. List view is a compact
+// horizontal row. Both show the same destination and use the same buttons.
 function DestinationCard({
     destination,
     isShortlisted = false,
     onToggleShortlist,
-    month
+    month,
+    view = "card"
 }) {
     const { country } = destination;
     const budget = BUDGETS[destination.budget];
     const inSeason = isInSeason(destination, month);
+    const isList = view === "list";
+
+    const subline = [
+        country?.name,
+        budget?.symbol,
+        formatMonths(destination.bestMonths)
+    ].filter(Boolean);
+
+    const shortlistButton = onToggleShortlist && (
+        <button
+            type="button"
+            className={`shortlist-toggle ${
+                isShortlisted ? "is-shortlisted" : ""
+            }`}
+            onClick={() => onToggleShortlist(destination)}
+            aria-pressed={isShortlisted}
+            aria-label={
+                isShortlisted
+                    ? `Remove ${destination.name} from shortlist`
+                    : `Add ${destination.name} to shortlist`
+            }
+            title={
+                isShortlisted
+                    ? "Remove from shortlist"
+                    : "Add to shortlist"
+            }
+        >
+            <BookmarkIcon filled={isShortlisted} />
+        </button>
+    );
+
+    const detailsLink = (
+        <Link
+            to={`/destination/${destination.id}`}
+            className="destination-go"
+            aria-label={`View details for ${destination.name}`}
+            title="View details"
+        >
+            <ArrowIcon />
+        </Link>
+    );
+
+    if (isList) {
+        return (
+            <article
+                className="destination-card is-list"
+                data-region={country?.region}
+            >
+                <div className="destination-media">
+                    <DestinationMedia destination={destination} />
+                </div>
+
+                <div className="destination-body">
+                    <div className="destination-list-top">
+                        {country?.region ? (
+                            <span className="destination-region">
+                                {country.region}
+                            </span>
+                        ) : (
+                            <span />
+                        )}
+
+                        {shortlistButton}
+                    </div>
+
+                    <div className="destination-title">
+                        <h2>{destination.name}</h2>
+
+                        {country?.name && (
+                            <p className="destination-country">
+                                {country.name}
+                                {budget ? ` · ${budget.symbol}` : ""}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="destination-list-bottom">
+                        <span className="destination-month">
+                            {formatMonths(destination.bestMonths)}
+                        </span>
+
+                        {inSeason && (
+                            <span className="destination-month is-season">
+                                In season
+                            </span>
+                        )}
+
+                        {detailsLink}
+                    </div>
+                </div>
+            </article>
+        );
+    }
 
     return (
         <article
@@ -99,106 +194,33 @@ function DestinationCard({
             <div className="destination-media">
                 <DestinationMedia destination={destination} />
 
-                {country?.region && (
-                    <span className="destination-region">
-                        {country.region}
-                    </span>
-                )}
-
                 {inSeason && (
                     <span className="destination-season">
                         In season
                     </span>
                 )}
 
-                {onToggleShortlist && (
-                    <button
-                        type="button"
-                        className={`shortlist-toggle ${
-                            isShortlisted ? "is-shortlisted" : ""
-                        }`}
-                        onClick={() => onToggleShortlist(destination)}
-                        aria-pressed={isShortlisted}
-                        aria-label={
-                            isShortlisted
-                                ? `Remove ${destination.name} from shortlist`
-                                : `Add ${destination.name} to shortlist`
-                        }
-                        title={
-                            isShortlisted
-                                ? "Remove from shortlist"
-                                : "Add to shortlist"
-                        }
-                    >
-                        <BookmarkIcon filled={isShortlisted} />
-                    </button>
-                )}
+                {shortlistButton}
             </div>
 
             <div className="destination-body">
                 <div className="destination-title">
                     <h2>{destination.name}</h2>
 
-                    {country?.name && (
-                        <p className="destination-country">
-                            {country.flagUrl && (
-                                <img
-                                    className="destination-country-flag"
-                                    src={country.flagUrl}
-                                    alt=""
-                                    loading="lazy"
-                                />
-                            )}
-                            {country.name}
-                        </p>
-                    )}
+                    <p className="destination-country">
+                        {country?.flagUrl && (
+                            <img
+                                className="destination-country-flag"
+                                src={country.flagUrl}
+                                alt=""
+                                loading="lazy"
+                            />
+                        )}
+                        {subline.join(" · ")}
+                    </p>
                 </div>
 
-                {destination.blurb && (
-                    <p className="destination-blurb">{destination.blurb}</p>
-                )}
-
-                {destination.tags?.length > 0 && (
-                    <ul className="tag-list" aria-label="Travel styles">
-                        {destination.tags.slice(0, 3).map((tag) => (
-                            <li key={tag} className="tag">
-                                {STYLE_LABELS[tag] ?? tag}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-
-                <dl className="destination-facts">
-                    <div className="destination-fact">
-                        <dt>Best time</dt>
-                        <dd>{formatMonths(destination.bestMonths)}</dd>
-                    </div>
-                    <div className="destination-fact">
-                        <dt>Budget</dt>
-                        <dd>
-                            {budget ? (
-                                <>
-                                    <span aria-hidden="true">
-                                        {budget.symbol}
-                                    </span>{" "}
-                                    <span className="budget-label">
-                                        {budget.label}
-                                    </span>
-                                </>
-                            ) : (
-                                "Not rated"
-                            )}
-                        </dd>
-                    </div>
-                </dl>
-
-                <Link
-                    to={`/destination/${destination.id}`}
-                    className="destination-link"
-                >
-                    View details
-                    <ArrowIcon />
-                </Link>
+                {detailsLink}
             </div>
         </article>
     );

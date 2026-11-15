@@ -1,0 +1,86 @@
+/* =========================================================
+   Light / dark switch, played in order
+   ThemeProvider adds .theme-switching to <html> for about a
+   second and a half after the toggle is clicked. While it is
+   there, each part of the page changes colour after a short
+   delay: header first, then the page content, the cards one
+   by one, and the footer last.
+   ========================================================= */
+
+:root.theme-switching,
+:root.theme-switching body {
+  transition:
+    background-color 700ms var(--ease-out),
+    color 700ms var(--ease-out);
+}
+
+/* Shared colour transition for every element during the switch */
+:root.theme-switching .site-header,
+:root.theme-switching .site-header *,
+:root.theme-switching main,
+:root.theme-switching main *,
+:root.theme-switching .site-footer,
+:root.theme-switching .site-footer * {
+  transition:
+    background-color 600ms var(--ease-out),
+    color 600ms var(--ease-out),
+    border-color 600ms var(--ease-out),
+    box-shadow 600ms var(--ease-out),
+    fill 600ms var(--ease-out),
+    stroke 600ms var(--ease-out);
+  transition-delay: 0ms;
+}
+
+/* 1. Header */
+:root.theme-switching .site-header,
+:root.theme-switching .site-header * {
+  transition-delay: 0ms;
+}
+
+/* 2. Page content */
+:root.theme-switching main,
+:root.theme-switching main * {
+  transition-delay: 160ms;
+}
+
+/* 3. Cards and list rows, one after another */
+:root.theme-switching .destination-card:nth-child(1),
+:root.theme-switching .destination-card:nth-child(1) * {
+  transition-delay: 260ms;
+}
+
+:root.theme-switching .destination-card:nth-child(2),
+:root.theme-switching .destination-card:nth-child(2) * {
+  transition-delay: 330ms;
+}
+
+:root.theme-switching .destination-card:nth-child(3),
+:root.theme-switching .destination-card:nth-child(3) * {
+  transition-delay: 400ms;
+}
+
+:root.theme-switching .destination-card:nth-child(4),
+:root.theme-switching .destination-card:nth-child(4) * {
+  transition-delay: 470ms;
+}
+
+:root.theme-switching .destination-card:nth-child(5),
+:root.theme-switching .destination-card:nth-child(5) * {
+  transition-delay: 540ms;
+}
+
+:root.theme-switching .destination-card:nth-child(6),
+:root.theme-switching .destination-card:nth-child(6) * {
+  transition-delay: 610ms;
+}
+
+:root.theme-switching .destination-card:nth-child(n + 7),
+:root.theme-switching .destination-card:nth-child(n + 7) * {
+  transition-delay: 680ms;
+}
+
+/* 4. Footer last */
+:root.theme-switching .site-footer,
+:root.theme-switching .site-footer * {
+  transition-delay: 800ms;
+}
