@@ -6,6 +6,8 @@ import EmptyState from "../components/EmptyState";
 import LoadingState from "../components/LoadingState";
 import WeatherIcon from "../components/WeatherIcon";
 import useWeather from "../hooks/useWeather";
+import useShortlist from "../hooks/useShortlist";
+
 import {
   BUDGETS,
   STYLE_LABELS,
@@ -18,10 +20,16 @@ import { getSourceNote } from "../utils/weatherSource";
 function getWeatherStyle(condition) {
   const normalized = condition?.toLowerCase() || "";
 
-  if (normalized.includes("thunder")) return { icon: "thunderstorm", tone: "thunderstorm" };
-  if (normalized.includes("drizzle") || normalized.includes("rain")) return { icon: "rain", tone: "rain" };
+  if (normalized.includes("thunder"))
+    return { icon: "thunderstorm", tone: "thunderstorm" };
+  if (normalized.includes("drizzle") || normalized.includes("rain"))
+    return { icon: "rain", tone: "rain" };
   if (normalized.includes("snow")) return { icon: "snow", tone: "snow" };
-  if (normalized.includes("mist") || normalized.includes("fog") || normalized.includes("haze")) {
+  if (
+    normalized.includes("mist") ||
+    normalized.includes("fog") ||
+    normalized.includes("haze")
+  ) {
     return { icon: "mist", tone: "mist" };
   }
   if (normalized.includes("clear")) return { icon: "clear", tone: "clear" };
@@ -49,7 +57,9 @@ function ComparisonWeather({ destination, weather }) {
 
             return (
               <div className="comparison-weather-main">
-                <div className={`comparison-weather-icon weather-tone-${style.tone}`}>
+                <div
+                  className={`comparison-weather-icon weather-tone-${style.tone}`}
+                >
                   <WeatherIcon name={style.icon} size={26} />
                 </div>
 
@@ -74,7 +84,9 @@ function ComparisonWeather({ destination, weather }) {
             </div>
             <div>
               <span>Local time</span>
-              <strong>{formatLocalTime(weather.data.timezoneOffset) || "N/A"}</strong>
+              <strong>
+                {formatLocalTime(weather.data.timezoneOffset) || "N/A"}
+              </strong>
             </div>
           </div>
 
@@ -137,7 +149,9 @@ function ComparisonColumn({ destination, weather }) {
   );
 }
 
-function Compare({ destinations }) {
+function Compare() {
+  const { shortlist: destinations } = useShortlist();
+
   const [leftId, setLeftId] = useState("");
   const [rightId, setRightId] = useState("");
 
@@ -203,9 +217,7 @@ function Compare({ destinations }) {
   return (
     <main>
       <h1>Compare destinations</h1>
-      <p>
-        Season, budget and live weather for two places on your shortlist.
-      </p>
+      <p>Season, budget and live weather for two places on your shortlist.</p>
 
       <div className="compare-controls">
         <label>

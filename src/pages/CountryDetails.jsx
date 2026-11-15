@@ -12,9 +12,11 @@ import TripPlanner from "../components/TripPlanner";
 import WeatherCard from "../components/WeatherCard";
 import WeatherIcon from "../components/WeatherIcon";
 import useWeather from "../hooks/useWeather";
+import useShortlist from "../hooks/useShortlist";
 
-function CountryDetails({ shortlistIds, onToggleShortlist }) {
+function CountryDetails() {
   const { id } = useParams();
+  const { shortlistIds, toggleShortlist } = useShortlist();
 
   const [retryCount, setRetryCount] = useState(0);
   const [result, setResult] = useState({ key: "", data: null, error: "" });
@@ -140,7 +142,7 @@ function CountryDetails({ shortlistIds, onToggleShortlist }) {
                 key={destination.id}
                 destination={destination}
                 isShortlisted={shortlistIds.includes(destination.id)}
-                onToggleShortlist={onToggleShortlist}
+                onToggleShortlist={toggleShortlist}
               />
             ))}
           </div>

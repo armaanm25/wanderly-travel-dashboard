@@ -621,3 +621,19 @@ span.detail-flag {
     padding: var(--space-4);
   }
 }
+
+.trip-field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: #c04444;
+}
+
+.trip-form input[aria-invalid="true"] {
+  border-color: #c04444;
+}
+
+.trip-form input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgb(192 68 68 / 12%);
+}

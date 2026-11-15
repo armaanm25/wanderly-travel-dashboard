@@ -3,7 +3,9 @@ import { Link, useParams } from "react-router-dom";
 
 import { fetchDestination } from "../api/wanderly";
 import CountryNews from "../components/CountryNews";
-import DestinationCard, { DestinationMedia } from "../components/DestinationCard";
+import DestinationCard, {
+  DestinationMedia,
+} from "../components/DestinationCard";
 import EmptyState from "../components/EmptyState";
 import ErrorBanner from "../components/ErrorBanner";
 import LoadingState from "../components/LoadingState";
@@ -11,6 +13,7 @@ import { CountryDetailsSkeleton } from "../components/Skeleton";
 import TripPlanner from "../components/TripPlanner";
 import WeatherCard from "../components/WeatherCard";
 import useWeather from "../hooks/useWeather";
+import useShortlist from "../hooks/useShortlist";
 import {
   BUDGETS,
   STYLE_LABELS,
@@ -20,8 +23,9 @@ import {
   isInSeason,
 } from "../utils/destination";
 
-function DestinationDetails({ shortlistIds, onToggleShortlist }) {
+function DestinationDetails() {
   const { id } = useParams();
+  const { shortlistIds, toggleShortlist } = useShortlist();
 
   const [retryCount, setRetryCount] = useState(0);
   const [result, setResult] = useState({ key: "", data: null, error: "" });
@@ -49,7 +53,9 @@ function DestinationDetails({ shortlistIds, onToggleShortlist }) {
   const destination = loading ? null : result.data?.destination;
   const related = loading ? [] : (result.data?.related ?? []);
 
-  const weather = useWeather(destination ? { destination: destination.id } : null);
+  const weather = useWeather(
+    destination ? { destination: destination.id } : null,
+  );
 
   if (loading) {
     return (
@@ -171,7 +177,7 @@ function DestinationDetails({ shortlistIds, onToggleShortlist }) {
             <button
               type="button"
               className={`button ${isShortlisted ? "is-saved" : ""}`}
-              onClick={() => onToggleShortlist(destination)}
+              onClick={() => toggleShortlist(destination)}
               aria-pressed={isShortlisted}
             >
               {isShortlisted ? "Saved to shortlist" : "Save to shortlist"}
@@ -249,7 +255,7 @@ function DestinationDetails({ shortlistIds, onToggleShortlist }) {
                 key={item.id}
                 destination={item}
                 isShortlisted={shortlistIds.includes(item.id)}
-                onToggleShortlist={onToggleShortlist}
+                onToggleShortlist={toggleShortlist}
               />
             ))}
           </div>

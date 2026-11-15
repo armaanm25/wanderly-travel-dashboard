@@ -94,10 +94,7 @@ function HotelCard({ hotel }) {
         <h3>{hotel.name}</h3>
 
         {hotel.stars > 0 && (
-          <p
-            className="trip-stars"
-            aria-label={`${hotel.stars}-star property`}
-          >
+          <p className="trip-stars" aria-label={`${hotel.stars}-star property`}>
             {"★".repeat(hotel.stars)}
           </p>
         )}
@@ -139,20 +136,37 @@ function HotelsPanel({ place }) {
   const [checkIn, setCheckIn] = useState(() => daysFromNow(30));
   const [checkOut, setCheckOut] = useState(() => daysFromNow(34));
   const [adults, setAdults] = useState(2);
-  const [formError, setFormError] = useState("");
+  const [errors, setErrors] = useState({});
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [search, startSearch] = useSearch(searchHotels);
+
+  const today = daysFromNow(0);
 
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (checkOut <= checkIn) {
-      setFormError("Check-out must be after check-in.");
+    const nextErrors = {};
+
+    if (!checkIn) {
+      nextErrors.checkIn = "Select a check-in date.";
+    } else if (checkIn < today) {
+      nextErrors.checkIn = "Check-in cannot be in the past.";
+    }
+
+    if (!checkOut) {
+      nextErrors.checkOut = "Select a check-out date.";
+    } else if (checkOut <= checkIn) {
+      nextErrors.checkOut = "Check-out must be after check-in.";
+    }
+
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
       return;
     }
 
-    setFormError("");
     setVisible(PAGE_SIZE);
+
     startSearch({
       city: place.city,
       countryName: place.countryName,
@@ -162,21 +176,30 @@ function HotelsPanel({ place }) {
     });
   }
 
-  const today = daysFromNow(0);
   const hotels = search.data?.hotels ?? [];
 
   return (
     <div>
-      <form className="trip-form" onSubmit={handleSubmit}>
+      <form className="trip-form" onSubmit={handleSubmit} noValidate>
         <label>
           Check-in
           <input
             type="date"
             value={checkIn}
             min={today}
-            onChange={(e) => setCheckIn(e.target.value)}
+            onChange={(e) => {
+              setCheckIn(e.target.value);
+              setErrors((prev) => ({ ...prev, checkIn: "" }));
+            }}
             required
+            aria-invalid={Boolean(errors.checkIn)}
+            aria-describedby={errors.checkIn ? "checkin-error" : undefined}
           />
+          {errors.checkIn && (
+            <span id="checkin-error" className="trip-field-error" role="alert">
+              {errors.checkIn}
+            </span>
+          )}
         </label>
 
         <label>
@@ -185,9 +208,19 @@ function HotelsPanel({ place }) {
             type="date"
             value={checkOut}
             min={checkIn || today}
-            onChange={(e) => setCheckOut(e.target.value)}
+            onChange={(e) => {
+              setCheckOut(e.target.value);
+              setErrors((prev) => ({ ...prev, checkOut: "" }));
+            }}
             required
+            aria-invalid={Boolean(errors.checkOut)}
+            aria-describedby={errors.checkOut ? "checkout-error" : undefined}
           />
+          {errors.checkOut && (
+            <span id="checkout-error" className="trip-field-error" role="alert">
+              {errors.checkOut}
+            </span>
+          )}
         </label>
 
         <label>
@@ -212,12 +245,6 @@ function HotelsPanel({ place }) {
           Search hotels in {place.city}
         </button>
       </form>
-
-      {formError && (
-        <p className="trip-form-error" role="alert">
-          {formError}
-        </p>
-      )}
 
       {search.status === "loading" && (
         <LoadingState message="Searching hotels..." variant="compact" />
@@ -282,7 +309,8 @@ function FlightCard({ offer, roundTrip }) {
         </div>
 
         <span className="flight-leg-detail">
-          {offer.durationMinutes && `${formatDuration(offer.durationMinutes)} · `}
+          {offer.durationMinutes &&
+            `${formatDuration(offer.durationMinutes)} · `}
           {offer.stops === 0
             ? "Nonstop"
             : `${offer.stops} stop${offer.stops === 1 ? "" : "s"}${
@@ -305,25 +333,39 @@ function FlightsPanel({ place }) {
   const [departDate, setDepartDate] = useState(() => daysFromNow(30));
   const [returnDate, setReturnDate] = useState(() => daysFromNow(34));
   const [adults, setAdults] = useState(1);
-  const [formError, setFormError] = useState("");
+  const [errors, setErrors] = useState({});
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [search, startSearch] = useSearch(searchFlights);
+
+  const today = daysFromNow(0);
 
   function handleSubmit(event) {
     event.preventDefault();
 
+    const nextErrors = {};
+
     if (!from.trim()) {
-      setFormError("Enter the city or airport you are flying from.");
-      return;
+      nextErrors.from = "Enter the city or airport you are flying from.";
+    }
+
+    if (!departDate) {
+      nextErrors.departDate = "Select a departure date.";
+    } else if (departDate < today) {
+      nextErrors.departDate = "Departure date cannot be in the past.";
     }
 
     if (returnDate && returnDate <= departDate) {
-      setFormError("Return date must be after the departure date.");
+      nextErrors.returnDate = "Return date must be after departure.";
+    }
+
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
       return;
     }
 
-    setFormError("");
     setVisible(PAGE_SIZE);
+
     startSearch({
       from: from.trim(),
       destinationCity: place.city,
@@ -333,22 +375,30 @@ function FlightsPanel({ place }) {
       adults,
     });
   }
-
-  const today = daysFromNow(0);
   const offers = search.data?.offers ?? [];
 
   return (
     <div>
-      <form className="trip-form" onSubmit={handleSubmit}>
+      <form className="trip-form" onSubmit={handleSubmit} noValidate>
         <label>
           Flying from
           <input
             type="text"
             value={from}
             placeholder="City or airport, e.g. New York"
-            onChange={(e) => setFrom(e.target.value)}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setErrors((prev) => ({ ...prev, from: "" }));
+            }}
             required
+            aria-invalid={Boolean(errors.from)}
+            aria-describedby={errors.from ? "from-error" : undefined}
           />
+          {errors.from && (
+            <span id="from-error" className="trip-field-error" role="alert">
+              {errors.from}
+            </span>
+          )}
         </label>
 
         <label>
@@ -357,9 +407,19 @@ function FlightsPanel({ place }) {
             type="date"
             value={departDate}
             min={today}
-            onChange={(e) => setDepartDate(e.target.value)}
+            onChange={(e) => {
+              setDepartDate(e.target.value);
+              setErrors((prev) => ({ ...prev, departDate: "" }));
+            }}
             required
+            aria-invalid={Boolean(errors.departDate)}
+            aria-describedby={errors.departDate ? "depart-error" : undefined}
           />
+          {errors.departDate && (
+            <span id="depart-error" className="trip-field-error" role="alert">
+              {errors.departDate}
+            </span>
+          )}
         </label>
 
         <label>
@@ -368,8 +428,18 @@ function FlightsPanel({ place }) {
             type="date"
             value={returnDate}
             min={departDate || today}
-            onChange={(e) => setReturnDate(e.target.value)}
+            onChange={(e) => {
+              setReturnDate(e.target.value);
+              setErrors((prev) => ({ ...prev, returnDate: "" }));
+            }}
+            aria-invalid={Boolean(errors.returnDate)}
+            aria-describedby={errors.returnDate ? "return-error" : undefined}
           />
+          {errors.returnDate && (
+            <span id="return-error" className="trip-field-error" role="alert">
+              {errors.returnDate}
+            </span>
+          )}
         </label>
 
         <label>
@@ -395,12 +465,6 @@ function FlightsPanel({ place }) {
         </button>
       </form>
 
-      {formError && (
-        <p className="trip-form-error" role="alert">
-          {formError}
-        </p>
-      )}
-
       {search.status === "loading" && (
         <LoadingState message="Searching flights..." variant="compact" />
       )}
@@ -423,7 +487,8 @@ function FlightsPanel({ place }) {
         <>
           <p className="trip-summary">
             {offers.length} outbound flights from {search.data.origin} to{" "}
-            {search.data.destination}, cheapest first. Economy, {BOOKING_CURRENCY}
+            {search.data.destination}, cheapest first. Economy,{" "}
+            {BOOKING_CURRENCY}
             {search.data.roundTrip &&
               ". Prices cover the round trip; choose your return flight when booking"}
             .{" "}
@@ -486,11 +551,14 @@ function TripPlanner({ place }) {
   }
 
   return (
-    <section className="trip-planner" aria-label={`Plan a trip to ${place.city}`}>
+    <section
+      className="trip-planner"
+      aria-label={`Plan a trip to ${place.city}`}
+    >
       <h2>Plan your trip to {place.city}</h2>
       <p className="news-intro">
-        Search hotels and flights for {place.city}. Searches only run
-        when you press the button.
+        Search hotels and flights for {place.city}. Searches only run when you
+        press the button.
       </p>
 
       <div className="news-tabs" role="tablist" aria-label="Trip options">
