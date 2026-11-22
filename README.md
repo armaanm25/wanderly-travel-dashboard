@@ -1,12 +1,19 @@
 # Wanderly
 
-Wanderly is a travel dashboard for finding where to go next. It has about 160 popular destinations (cities, islands and national parks). You can search them, filter by month, travel style, budget and region, and sort the results. Each destination page shows:
+Wanderly is a travel dashboard that helps you decide **where to go**, not just how to book once you already know. Most travel sites start with a hotel or flight search and assume you have a destination in mind. Wanderly starts earlier: you describe the kind of trip you want, and it shows you the places that fit, with the live information you need to choose between them, all in one place.
 
-- live weather, cross-checked across up to three weather sources
-- hotels, flights and recent travel news
-- a trip planner
+## What makes Wanderly different
 
-You can also shortlist places, compare them side by side, and switch between card and list views and between light and dark themes. Your shortlist and preferences are saved in your browser.
+- **Destination-first discovery.** Browse about 160 curated cities, islands and national parks. Filter by the month you want to travel, travel style (food, beaches, nature and so on), budget (`$` to `$$$`) and region. Sort by popularity, name, budget, or **"in season this month first"**, so the best places for your dates come to the top.
+- **Weather you can trust.** Instead of relying on a single forecast, Wanderly fetches the current temperature from up to **three independent weather sources** and cross-checks them, so one bad reading doesn't mislead your plans.
+- **Everything in one place.** Each destination page brings together live weather, hotels, flights, recent news about the city and country, country facts (flag, capital, currency) and a trip planner. There is no need to open five tabs.
+- **Shortlist and compare.** Save the places you like and put them side by side to compare budget, season, weather and more. Your shortlist and preferences are saved in your browser, so they are still there when you come back.
+- **Flexible views.** Switch between card and list layouts and between light and dark themes.
+- **Fast and quota-friendly.** Search and filtering run on the server, and third-party responses are cached in a local database. Pages load quickly and the free API plans last.
+- **Safe by design.** API keys stay on the Express server and are never sent to the browser or committed to Git.
+- **Resilient.** If one data source has no answer, such as a flights provider, Wanderly falls back to a backup, and a missing source never takes down the whole app.
+
+Behind the scenes, Wanderly combines several live data sources (country data, weather, hotels, flights, news and photos) through a single backend. See [API keys](#api-keys-and-how-to-get-them) for the full list and how to set them up.
 
 ## What you need
 
@@ -19,9 +26,109 @@ You can also shortlist places, compare them side by side, and switch between car
 
 No separate database install is needed. SQLite is built into Node and the database file is created automatically.
 
+### System specifications
+
+The app is light, so almost any computer from the last several years will run it. The hardware figures below are recommendations, not hard limits.
+
+**Operating system**
+
+| OS | Supported versions | Notes |
+|---|---|---|
+| **Windows** | Windows 10 (64-bit) or Windows 11 | Use **Git Bash** for the commands in this README. PowerShell and Command Prompt use different syntax (for example `cp` and `PORT=8788 npm run ...` will not work as written). |
+| **macOS** | macOS 12 (Monterey) or newer, Intel or Apple Silicon | The built-in Terminal (zsh or Bash) works. |
+| **Linux** | A current 64-bit distribution such as Ubuntu 22.04+, Debian 12+ or Fedora 38+ | Any Bash-compatible shell works. |
+
+The project is developed on Windows 11 with Git Bash. A 64-bit OS is required, on either x64 (Intel/AMD) or ARM64 (for example Apple Silicon). The build tools install a native binary that matches your CPU, so a 32-bit system will not work.
+
+**Hardware (recommended)**
+
+| Component | Minimum | Recommended |
+|---|---|---|
+| **CPU** | Any 64-bit dual-core processor | Quad-core or better, for faster installs and builds |
+| **Memory (RAM)** | 4 GB | 8 GB or more |
+| **Free disk space** | 1 GB | 2 GB (about 500 MB or more for `node_modules`, plus the database and build output) |
+| **Network** | Stable internet connection | Broadband. Weather, hotels, flights, news and photos are all fetched live. |
+
+**Software**
+
+| Software | Version | Why |
+|---|---|---|
+| **Node.js** | 22.13 or newer (declared in `package.json` under `engines`) | Runs the server and provides the built-in `node:sqlite` module |
+| **npm** | Comes with Node.js | Installs dependencies and runs the scripts |
+| **Git** | Any recent version | Clones the repository (and provides Git Bash on Windows) |
+| **Web browser** | A current version of Chrome, Edge, Firefox or Safari | Runs the React 19 front end. Older browsers are not supported. |
+
+**Network ports**
+
+| Port | Used by | When |
+|---|---|---|
+| `5173` | Vite dev server (the website) | `npm run dev` |
+| `8787` | Express API server | `npm run dev` and `npm start` |
+
+Both ports must be free on your machine. See [Troubleshooting](#troubleshooting) if either is already in use.
+
+**Outbound access.** Your network must allow HTTPS requests to the third-party services listed under [API keys](#api-keys-and-how-to-get-them) and to Wikipedia. Some school or office networks block these, in which case weather, hotels, flights, news or photos will not load.
+
 ## Setup and run
 
-Run everything below in a **Bash** terminal (Git Bash on Windows).
+> **Windows 11 only.** The steps in this section are written and tested for a **Windows 11** computer. They are not guaranteed to work on Windows 10, macOS or Linux. Other systems need different install steps and may need different commands.
+
+### Step 1: Install Node.js
+
+Wanderly needs **Node.js 22.13 or newer** (npm is included).
+
+**Option A: Installer (recommended for beginners)**
+
+1. Go to <https://nodejs.org/en/download>.
+2. Choose the **LTS** version for **Windows**, with the **x64** installer (`.msi`). On an ARM-based Windows 11 PC, choose **ARM64**.
+3. Run the downloaded `.msi` file and click **Next** through the setup. Keep the default options. Make sure **Add to PATH** is selected.
+4. Click **Finish** when the installation completes.
+
+**Option B: Command line with winget**
+
+Open **PowerShell** and run:
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+```
+
+**Check the install.** Close and reopen your terminal, then run:
+
+```bash
+node --version   # must print v22.13.0 or higher
+npm --version
+```
+
+If `node` is not recognized, restart your computer and try again. If the version is below 22.13, install the latest LTS release from the link above.
+
+### Step 2: Install Git and Git Bash
+
+**Git Bash** comes with Git for Windows. All commands below are written for Git Bash.
+
+**Option A: Installer**
+
+1. Go to <https://git-scm.com/download/win>.
+2. Download **64-bit Git for Windows Setup** (the download starts automatically).
+3. Run the installer and click **Next** through the setup. The default options work.
+4. Click **Finish**.
+
+**Option B: Command line with winget**
+
+Open **PowerShell** and run:
+
+```powershell
+winget install --id Git.Git -e --source winget
+```
+
+**Open Git Bash.** Press the **Windows** key, type `Git Bash`, and press **Enter**. Check the install:
+
+```bash
+git --version
+```
+
+### Step 3: Download and run Wanderly
+
+Run everything below in **Git Bash**.
 
 ```bash
 # 1. Get the code and go into the project folder
@@ -38,13 +145,16 @@ npm install
 cp .env.example .env
 
 # 5. Open .env and paste in your API keys (see the next section)
-#    Any editor works, for example:  nano .env   or   code .env
+#    For example, open it in Notepad:  notepad .env
+#    or in VS Code:                    code .env
 
 # 6. Start the app (API server on port 8787 and the website on port 5173)
 npm run dev
 ```
 
 Then open **http://localhost:5173** in your browser. Press `Ctrl+C` in the terminal to stop.
+
+To start the app again later, open Git Bash, run `cd wanderly-travel-dashboard` (from the folder where you cloned it), and then `npm run dev`.
 
 The first start creates the database at `server/data/wanderly.db` and loads the destinations. It also downloads country data, which takes a few seconds.
 
@@ -74,6 +184,8 @@ REST_COUNTRIES_API_KEY=your_restcountries_key
 OPENWEATHER_API_KEY=your_openweather_key
 RAPIDAPI_KEY=your_rapidapi_key
 ```
+
+Two other settings are optional: `PORT` (the API server port, default `8787`) and `WANDERLY_DB_PATH` (a custom database location).
 
 ### 1. `REST_COUNTRIES_API_KEY`: REST Countries
 
@@ -114,13 +226,7 @@ A new key can take up to a couple of hours to start working.
 
 The free plans have monthly request limits. Responses are cached in the database (weather for 20 minutes, flights, hotels and news for 6 to 12 hours), so normal use stays within them.
 
-### Optional settings
-
-These are in `.env.example` and already have working defaults in the code. Only set them if you want to use a different RapidAPI provider:
-
-`RAPIDAPI_WEATHER_HOST`, `RAPIDAPI_WEATHER167_HOST`, `RAPIDAPI_NEWS_HOST`, `RAPIDAPI_GOOGLE_NEWS_HOST`, `RAPIDAPI_BOOKING_HOST`, `RAPIDAPI_GOOGLE_FLIGHTS_HOST`, `RAPIDAPI_FLIGHTS_FALLBACK_HOST`.
-
-Other optional variables are `PORT` (default `8787`) and `WANDERLY_DB_PATH` (a custom database location).
+Each API above has a matching host variable in `.env.example` that already has a working default in the code. You only need to change one if you want to use a different RapidAPI provider: `RAPIDAPI_WEATHER_HOST`, `RAPIDAPI_WEATHER167_HOST`, `RAPIDAPI_NEWS_HOST`, `RAPIDAPI_GOOGLE_NEWS_HOST`, `RAPIDAPI_BOOKING_HOST`, `RAPIDAPI_GOOGLE_FLIGHTS_HOST` and `RAPIDAPI_FLIGHTS_FALLBACK_HOST`.
 
 ### What happens if a key is missing
 
@@ -134,53 +240,6 @@ The app still starts, but the matching feature shows an error or an empty state:
 | Port 8787 or 5173 already in use | Stop the other process, or run `PORT=8788 npm run dev:api` (the Vite proxy points at 8787, so change `vite.config.js` too). |
 | "key is missing on the server" | `.env` is missing or has an empty value. Check that it sits in the project root and restart. |
 | Weather, hotels or flights fail with 403 | You have not subscribed to that API on RapidAPI. |
-
-## How it fits together
-
-```
-Browser (React + Vite)  ──/api──▶  Express server  ──▶  SQLite (server/data/wanderly.db)
-                                        │
-                                        └──▶  REST Countries, OpenWeather, RapidAPI
-                                              (Booking.com, Google Flights, Reuters,
-                                              Google News), Wikipedia
-```
-
-- **API keys stay on the server.** The browser only calls `/api/...`, so no keys are shipped in the JavaScript bundle. Keys are read from `.env` (see `.env.example`).
-- **The database** holds three things:
-  - `destinations`: seeded from `server/data/destinations.json` on every start-up. Edit that file to add or change places.
-  - `countries`: synced from REST Countries once a week.
-  - `api_cache`: third-party responses with an expiry time, so repeated requests don't use up API quotas. Weather is cached for 20 minutes, flights, hotels and news for 6 to 12 hours, and airport lookups for 30 days.
-- **Search and filtering happen on the server.** Explore sends the search text, filters, sort order and page number to `/api/destinations`, and gets back one page of results.
-- **Photos** come from each place's Wikipedia article. They are fetched in the background and stored in the database.
-
-### API
-
-| Endpoint | Returns |
-|---|---|
-| `GET /api/destinations?q=&region=&month=&style=&budget=&country=&ids=&sort=&page=&pageSize=` | A page of destinations |
-| `GET /api/destinations/:id` | One destination plus others in the same country |
-| `GET /api/filters` | Regions, styles and budgets, with counts |
-| `GET /api/countries`, `GET /api/countries/:id` | Countries, or one country with its destinations |
-| `GET /api/weather?destination=:id` or `?country=:alpha3` | Live weather, cross-checked across up to three sources |
-| `GET /api/flights/airports`, `/api/flights/search` | Cached Google Flights proxy |
-| `GET /api/hotels/destinations`, `/api/hotels/search` | Cached Booking.com proxy |
-| `GET /api/news/reuters`, `/api/news/google` | Cached news proxy |
-| `GET /api/health` | Row counts, for a quick check |
-
-Sort values: `popular`, `season` (in season this month first), `name`, `budget-low`, `budget-high`.
-
-### Adding a destination
-
-Add an entry to `server/data/destinations.json` and restart the server:
-
-```json
-{ "id": "porto", "name": "Porto", "country": "PRT", "lat": 41.1579, "lon": -8.6291,
-  "airport": "OPO", "tags": ["city", "food"], "months": [5, 6, 7, 8, 9], "budget": 1,
-  "blurb": "Port wine cellars and the Douro river.", "aliases": ["Douro Valley"],
-  "wiki": "Porto" }
-```
-
-`country` is the ISO alpha-3 code. `months` are the best months to visit (1 to 12). `budget` runs from 1 (`$`) to 3 (`$$$`). `wiki` is optional and names the Wikipedia article used for the photo. The order of the file sets the "Most popular" ranking.
 
 ## Project layout
 
