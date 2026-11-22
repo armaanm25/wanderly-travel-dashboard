@@ -57,13 +57,13 @@ export class UpstreamError extends Error {
 
 const TIMEOUT_MS = 15_000;
 
-export async function fetchJson(url, headers = {}) {
+export async function fetchJson(url, headers = {}, timeoutMs = TIMEOUT_MS) {
   let response;
 
   try {
     response = await fetch(url, {
       headers,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     throw new UpstreamError(
@@ -96,7 +96,7 @@ export function rapidHeaders(host) {
 // Calls a RapidAPI endpoint, caching successful responses in SQLite.
 // Returns { status, data } exactly as the provider sent it, so the
 // browser-side code can keep its existing parsing.
-export async function rapidGet({ host, path, params, ttlMs, isOk }) {
+export async function rapidGet({ host, path, params, ttlMs, isOk, timeoutMs }) {
   const query = params ? `?${new URLSearchParams(params)}` : "";
   const url = `https://${host}${path}${query}`;
   const cacheKey = `rapid:${host}${path}${query}`;
@@ -107,7 +107,7 @@ export async function rapidGet({ host, path, params, ttlMs, isOk }) {
     return { status: 200, data: cached, cached: true };
   }
 
-  const result = await fetchJson(url, rapidHeaders(host));
+  const result = await fetchJson(url, rapidHeaders(host), timeoutMs);
   const good = result.ok && (isOk ? isOk(result.data) : true);
 
   if (good) {

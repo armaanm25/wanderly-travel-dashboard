@@ -373,7 +373,19 @@ const rapidOk = (data) => data && data.status !== false;
 
 /* ---------- Flights: Google Flights first, Booking.com as the backup ---------- */
 
-const isGood = (result) => result.status === 200 && rapidOk(result.data);
+// Flight searches are slow (round trips can take 10 to 20 seconds).
+const FLIGHT_TIMEOUT_MS = 40_000;
+
+const isGood = (result) =>
+  result.status === 200 && rapidOk(result.data) && !result.empty;
+
+// Google Flights can answer 200 "Success" with no flights at all. That is
+// treated as a miss, so the backup provider gets a chance and the empty
+// answer is not cached.
+const hasItineraries = (data) =>
+  (data?.data?.itineraries?.topFlights?.length ?? 0) +
+    (data?.data?.itineraries?.otherFlights?.length ?? 0) >
+  0;
 
 // Runs the primary provider; if it errors, times out or is rate-limited, runs
 // the backup. The backup answers in the same shape the browser already reads.
@@ -392,8 +404,8 @@ async function withBackup(primary, backup) {
   try {
     const second = await backup();
     if (isGood(second)) return second;
-  } catch {
-    // Fall through to the primary's failure below.
+  } catch (err) {
+    console.error("[flights] backup failed:", err);
   }
 
   if (firstError) throw firstError;
@@ -504,6 +516,7 @@ async function backupFlights(query) {
     params,
     ttlMs: 12 * HOUR,
     isOk: rapidOk,
+    timeoutMs: FLIGHT_TIMEOUT_MS,
   });
 
   if (!isGood(result)) return result;
@@ -543,8 +556,8 @@ api.get("/flights/airports", async (req, res, next) => {
 api.get("/flights/search", async (req, res, next) => {
   try {
     const result = await withBackup(
-      () =>
-        rapidGet({
+      async () => {
+        const result = await rapidGet({
           host: hosts.flights,
           path: "/api/v1/searchFlights",
           params: pick(req.query, [
@@ -560,8 +573,12 @@ api.get("/flights/search", async (req, res, next) => {
             "country_code",
           ]),
           ttlMs: 12 * HOUR,
-          isOk: rapidOk,
-        }),
+          isOk: (data) => rapidOk(data) && hasItineraries(data),
+          timeoutMs: FLIGHT_TIMEOUT_MS,
+        });
+
+        return { ...result, empty: !hasItineraries(result.data) };
+      },
       () => backupFlights(req.query),
     );
     sendUpstream(res, result, "Flight search is unavailable.");
